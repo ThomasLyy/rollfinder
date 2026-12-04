@@ -95,20 +95,41 @@ export function toFeat(doc: any, fr?: Fr) {
     };
 }
 
-// Class feature: its French name and the proficiency ranks it raises (perception, fortitude, martial, …).
+const refName = (uuid: unknown) => String(uuid ?? '').split('.').pop() ?? '';
+
+// Class feature: its French name, the proficiency ranks it raises (perception, fortitude, martial, the class
+// slug for the class DC, …), the rank effects of its rules and the choices it asks for.
 export function toClassFeature(doc: any, fr?: Fr) {
-    const prof = doc.system.subfeatures?.proficiencies ?? {};
+    const s = doc.system;
+    const prof = s.subfeatures?.proficiencies ?? {};
+    const rules: any[] = s.rules ?? [];
     return {
-        name: fr?.name || (doc.name as string),
+        ...common(doc, fr),
+        level: (s.level?.value ?? 1) as number,
+        tags: (s.traits?.otherTags ?? []) as string[],
         ranks: Object.fromEntries(Object.entries(prof).map(([k, v]: [string, any]) => [k, v.rank as number])) as Record<string, number>,
+        effects: featEffects(doc),
+        // Pick one feature with this tag (rogue racket, bard muse, cleric doctrine…).
+        // shortcut: predicated choices (second ikon, second kinetic element) and deities are skipped.
+        choices: rules
+            .filter(r => r.key === 'ChoiceSet' && r.flag && !r.predicate && Array.isArray(r.choices?.filter))
+            .map(r => ({ flag: r.flag as string, tag: /^item:tag:(.+)$/.exec(r.choices.filter.find((f: unknown) => typeof f === 'string' && f.startsWith('item:tag:')) ?? '')?.[1] }))
+            .filter((c): c is { flag: string; tag: string } => !!c.tag),
+        // Later features it brings: a doctrine lists its First…Final Doctrine features in a flag value.
+        grants: rules.flatMap(r => (r.value && typeof r.value === 'object' ? Object.values(r.value) : []))
+            .filter((v): v is string => typeof v === 'string' && v.startsWith('Compendium.pf2e.classfeatures.'))
+            .map(refName),
     };
 }
 export type ClassFeatureInfo = ReturnType<typeof toClassFeature>;
 
-export function toBackground(doc: any, fr?: Fr) {
+// feats: feat id by Foundry reference (id or English name).
+export function toBackground(doc: any, fr?: Fr, feats: (ref: string) => string | undefined = () => undefined) {
     const s = doc.system;
     return {
         ...common(doc, fr),
+        // shortcut: backgrounds that let the player pick the feat (ChoiceSet) grant nothing here.
+        feats: Object.values(s.items ?? {}).map((i: any) => feats(refName(i.uuid))).filter((id): id is string => !!id),
         boosts: boostList(s.boosts),
         skills: (s.trainedSkills?.value ?? []).map((k: string) => skillKey[k] ?? k) as string[],
         // French Lore names come from the translation's loreEN / loreFR pairs.
@@ -204,18 +225,28 @@ const skillChoiceSets = (rules: any[] = []): string[][] =>
         .filter((vals: any[]) => vals.every(v => typeof v === 'string' && skillKey[v]))
         .map((vals: string[]) => vals.map(v => skillKey[v]));
 
-// features: class-feature lookup by Foundry id or English name (class items reference either).
-export function toClass(doc: any, slug: string, fr?: Fr, features: (ref: string) => ClassFeatureInfo | undefined = () => undefined) {
+// features: class-feature lookup by Foundry id or English name (class items reference either);
+// tagged: the features a choice offers.
+export function toClass(
+    doc: any, slug: string, fr?: Fr,
+    features: (ref: string) => ClassFeatureInfo | undefined = () => undefined,
+    tagged: (tag: string) => ClassFeatureInfo[] = () => [],
+) {
     const s = doc.system;
+    const items = Object.values(s.items ?? {}).map((i: any) => ({ level: i.level as number, name: i.name as string, f: features(refName(i.uuid)) }))
+        .sort((a, b) => a.level - b.level);
+    const brief = (f: ClassFeatureInfo, level = f.level) => ({ id: f.id, level, name: f.name, ranks: f.ranks, effects: f.effects });
     return {
         ...common(doc, fr), slug,
         skillChoices: skillChoiceSets(s.rules),
-        features: Object.values(s.items ?? {})
-            .map((i: any) => {
-                const f = features(String(i.uuid ?? '').split('.').pop() ?? '');
-                return { level: i.level as number, name: f?.name ?? (i.name as string), ranks: f?.ranks ?? {} };
-            })
-            .sort((a, b) => a.level - b.level),
+        features: items.map(({ level, name, f }) => (f ? brief(f, level) : { id: '', level, name, ranks: {}, effects: [] })),
+        choices: items.flatMap(({ level, f }) => (f?.choices ?? []).map(c => ({
+            level, flag: c.flag, name: f!.name,
+            options: tagged(c.tag).map(o => ({
+                ...brief(o, level), nameEn: o.nameEn, description: o.description,
+                features: o.grants.map(features).filter((g): g is ClassFeatureInfo => !!g).map(g => brief(g)),
+            })),
+        }))).filter(c => c.options.length > 0),
         hp: s.hp as number,
         keyAbility: (s.keyAbility?.value ?? []).map((k: string) => statKey[k]) as StatKey[],
         perception: s.perception as number, // rank: 0 untrained … 4 legendary

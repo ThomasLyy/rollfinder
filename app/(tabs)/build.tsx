@@ -12,8 +12,8 @@ import { useCharacters } from '../../hooks/useCharacters';
 import { useOrigins } from '../../hooks/useSheet';
 import { skillList } from '../../types/character';
 import {
-  boostSlots, choiceKey, chosenBoosts, featSlots, featTitle, freePicks, freeSkillCount, grantedSkills, intIncreasedAt, LEVEL_BOOSTS, Origins,
-  targetLabel,
+  boostSlots, choiceKey, chosenBoosts, classChoiceKey, FeatSlot, featSlots, featTitle, freePicks, freeSkillCount, grantedName, grantedSkills,
+  intIncreasedAt, LEVEL_BOOSTS, Origins, slotFeat, targetLabel,
 } from '../../utils/build';
 import { cn } from '../../lib/utils';
 import { colors } from '../../constants/theme';
@@ -27,7 +27,7 @@ export default function BuildScreen() {
   const o = useOrigins();
   const { build, niveau } = char;
   const feats = useFeats() ?? []; // names appear once the feat list has loaded
-  const slots = featSlots(o.cls, niveau, build, gameData.effects);
+  const slots = featSlots(o, niveau, build, gameData.effects);
 
   const boostRow = (source: string): Row => {
     const n = boostSlots(source, o, build).length;
@@ -69,24 +69,36 @@ export default function BuildScreen() {
       if (intIncreasedAt(build, o, level)) rows.push(skillRow(`int-${level}`, 'Compétence (Intelligence +1)'));
     }
     if (o.cls?.skillIncreaseLevels.includes(level)) rows.push(skillRow(String(level), 'Amélioration de compétence'));
-    for (const slot of slots.filter(s => s.at === level)) {
-      const feat = feats.find(f => f.id === build.feats[slot.key]);
-      rows.push({
-        key: slot.key, title: `${featTitle[slot.category]}${slot.parent ? ` (bonus, niv. ${slot.level})` : ''}`,
-        value: feat?.name, done: !!feat, indent: !!slot.parent,
-        href: { pathname: '/build/feat/[slot]', params: { slot: slot.key } },
-      });
-      // Choices the feat asks for (skill to train, save to improve, Lore name).
-      (gameData.effects[build.feats[slot.key]] ?? []).forEach((e, i) => {
+    // Choices the feat or option in a slot asks for (skill to train, save to improve, Lore name).
+    const choiceRows = (slot: FeatSlot, name = 'Don') =>
+      (gameData.effects[slotFeat(build, slot) ?? ''] ?? []).forEach((e, i) => {
         if (e.type !== 'rankChoice' && e.type !== 'lore') return;
         const key = choiceKey(slot.key, i);
         const pick = build.choices[key];
         rows.push({
-          key, title: `${feat?.name ?? 'Don'} : ${e.type === 'lore' ? 'connaissance' : 'choix'}`, indent: true,
+          key, title: `${name} : ${e.type === 'lore' ? 'connaissance' : 'choix'}`, indent: true,
           value: pick ? (e.type === 'lore' ? pick : targetLabel(pick)) : undefined, done: !!pick,
           href: { pathname: '/build/choice', params: { slot: slot.key, effect: String(i) } },
         });
       });
+    for (const c of (o.cls?.choices ?? []).filter(c => c.level === level)) {
+      const key = classChoiceKey(c);
+      const option = c.options.find(op => op.id === build.choices[key]);
+      rows.push({ key, title: c.name, value: option?.name, done: !!option, href: { pathname: '/build/option', params: { key } } });
+      const slot = slots.find(s => s.key === key);
+      if (slot && option) choiceRows(slot, option.name);
+    }
+    for (const slot of slots.filter(s => s.at === level)) {
+      if (slot.key.startsWith('class-feature-')) { choiceRows(slot, grantedName(o, slot.fixed!)); continue; }
+      if (slot.fixed && slot.category === 'class') continue; // class option: listed above
+      const feat = feats.find(f => f.id === slotFeat(build, slot));
+      rows.push({
+        key: slot.key,
+        title: slot.fixed ? "Don d'historique" : `${featTitle[slot.category]}${slot.parent ? ` (bonus, niv. ${slot.level})` : ''}`,
+        value: feat?.name, done: !!slotFeat(build, slot), indent: !!slot.parent,
+        href: slot.fixed ? undefined : { pathname: '/build/feat/[slot]', params: { slot: slot.key } },
+      });
+      choiceRows(slot, feat?.name);
     }
     return rows;
   };
@@ -135,7 +147,7 @@ function LevelCard({ level, rows, o }: { level: number; rows: Row[]; o: Origins 
           onPress={() => r.href && router.push(r.href)}
           accessibilityRole="button"
           accessibilityLabel={`${r.title} : ${r.value ?? 'à choisir'}`}
-          className={cn('flex-row items-center py-2.5 active:bg-secondary', i > 0 && 'border-t border-border', !r.href && 'opacity-50', r.indent && 'pl-5')}
+          className={cn('flex-row items-center py-2.5 active:bg-secondary', i > 0 && 'border-t border-border', !r.href && !r.done && 'opacity-50', r.indent && 'pl-5')}
         >
           <View className="mr-2.5">
             {r.done ? <Check size={16} color={colors.crit} /> : <Circle size={14} color={colors.accent} />}

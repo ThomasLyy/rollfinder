@@ -53,18 +53,27 @@ fetchSource(SOURCES.fr, ['/lang/fr.json']);
 
 // Class features are only looked up (by id or English name), never listed; remaster wins on a name clash.
 const features = new Map<string, ClassFeatureInfo>();
+const byTag = new Map<string, Map<string, ClassFeatureInfo>>(); // choice options by tag, then English name
 for (const { doc, fr } of readPack('class-features', false).sort((a, b) => Number(isRemaster(a.doc)) - Number(isRemaster(b.doc)))) {
     const info = toClassFeature(doc, fr);
     features.set(doc._id, info);
     features.set(doc.name, info);
+    for (const tag of info.tags) {
+        if (!byTag.has(tag)) byTag.set(tag, new Map());
+        byTag.get(tag)!.set(doc.name, info);
+    }
 }
+
+const feats = byName(readPack('feats').filter(d => (FEAT_CATEGORIES as readonly string[]).includes(d.doc.system.category)).map(d => toFeat(d.doc, d.fr)));
+const featIds = new Map(feats.flatMap(f => [[f.id, f.id], [f.nameEn, f.id]]));
 
 const out = {
     ancestries: byName(readPack('ancestries').map(d => toAncestry(d.doc, d.slug, d.fr))),
     heritages: byName(readPack('heritages').map(d => toHeritage(d.doc, d.slug, d.fr))),
-    backgrounds: byName(readPack('backgrounds').map(d => toBackground(d.doc, d.fr))),
-    classes: byName(readPack('classes').map(d => toClass(d.doc, d.slug, d.fr, ref => features.get(ref)))),
-    feats: byName(readPack('feats').filter(d => (FEAT_CATEGORIES as readonly string[]).includes(d.doc.system.category)).map(d => toFeat(d.doc, d.fr))),
+    backgrounds: byName(readPack('backgrounds').map(d => toBackground(d.doc, d.fr, ref => featIds.get(ref)))),
+    classes: byName(readPack('classes').map(d => toClass(d.doc, d.slug, d.fr, ref => features.get(ref),
+        tag => byName([...(byTag.get(tag)?.values() ?? [])])))),
+    feats,
 };
 
 mkdirSync(OUT, { recursive: true });

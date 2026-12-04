@@ -30,7 +30,13 @@ export function useFeats(): Feat[] | undefined {
     return feats;
 }
 
-export const gameData: GameData = { ancestries, heritages, backgrounds, classes, effects: effectsJson as unknown as Record<string, FeatEffect[]> };
+// Effects by id: feats, plus class features and class options (they hold their own).
+const classEffects = classes.flatMap(c => [...c.features, ...c.choices.flatMap(ch => ch.options)])
+    .filter(f => f.effects.length).map(f => [f.id, f.effects]);
+export const gameData: GameData = {
+    ancestries, heritages, backgrounds, classes,
+    effects: { ...(effectsJson as unknown as Record<string, FeatEffect[]>), ...Object.fromEntries(classEffects) },
+};
 
 let featFr: Map<string, string> | undefined;
 // French name of a feat by English name; only called once the feat list is loaded.
