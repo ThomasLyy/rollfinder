@@ -15,6 +15,7 @@ export function RollResultDisplay({ result }: { result: RollEntry | null }) {
         );
     }
     const nat = naturalResult(result.rolls, result.kind);
+    const dice = [...result.rolls, ...(result.extraRolls ?? [])];
 
     return (
         <View className="items-center py-1" accessible accessibilityLiveRegion="polite"
@@ -28,9 +29,9 @@ export function RollResultDisplay({ result }: { result: RollEntry | null }) {
             </Text>
             {nat && <Trait label={nat === 'crit' ? '20 naturel' : '1 naturel'} />}
             <Text className="mt-1 text-muted-foreground">{describeEntry(result)}</Text>
-            {result.rolls.length > 1 && (
+            {dice.length > 1 && (
                 <View className="mt-3 flex-row flex-wrap justify-center gap-1.5">
-                    {result.rolls.map((r, i) => (
+                    {dice.map((r, i) => (
                         <View key={i} className="rounded-sm bg-secondary px-2 py-1">
                             <Text className="text-sm font-semibold tabular-nums">
                                 {r.value}<Text className="text-[11px] font-normal text-muted-foreground"> d{r.sides}</Text>

@@ -11,7 +11,7 @@ import { Trait } from '../../components/ui/badge';
 import { Text } from '../../components/ui/text';
 import { useCharacters } from '../../hooks/useCharacters';
 import { newWeapon, Weapon } from '../../types/character';
-import { checkModifier, damageStatMod, formatMod, mapPenalty, rollDie } from '../../utils/rules';
+import { checkModifier, damageText, formatMod, mapPenalty, rollDice, rollDie, weaponDamage } from '../../utils/rules';
 import { colors } from '../../constants/theme';
 
 const attackOptions = [
@@ -65,18 +65,33 @@ export default function CombatScreen() {
 
 type RollFn = ReturnType<typeof useCharacters>['roll'];
 
+const traitLabels = (w: Weapon) => [
+  w.agile && 'agile',
+  w.twoHand && `deux mains d${w.twoHand}`,
+  w.deadly && `mortelle d${w.deadly}`,
+  w.fatal && `fatale d${w.fatal}`,
+  w.forceful && 'énergique',
+  w.backstabber && 'traîtresse',
+].filter((t): t is string => !!t);
+
 function WeaponCard({ weapon: w, attackNo, niveau, str, atkStat, roll }: {
   weapon: Weapon; attackNo: 1 | 2 | 3; niveau: number; str: number; atkStat: number; roll: RollFn;
 }) {
+  const [twoHanded, setTwoHanded] = useState(false);
+  const [offGuard, setOffGuard] = useState(false);
   const name = w.name.trim() || 'Arme sans nom';
   const penalty = mapPenalty(attackNo, w.agile);
   const attack = checkModifier(atkStat, w.mastery, niveau, w.bonusEquip) + penalty;
-  const dmgMod = damageStatMod(w.damageStat, str) + w.damageBonus;
-  const dmgFormula = `${w.diceCount}d${w.die}${dmgMod ? ` ${formatMod(dmgMod)}` : ''}`;
+  const ctx = { attackNo, twoHanded, offGuard };
+  const dmgFormula = damageText(weaponDamage(w, str, ctx));
+  const critDmg = weaponDamage(w, str, { ...ctx, crit: true });
+  const critExtra = critDmg.extra.map(e => ` + ${e.count}d${e.die}`).join('');
 
   const rollDamage = (crit: boolean) => {
-    const dice = Array.from({ length: w.diceCount }, () => ({ sides: w.die, value: rollDie(w.die) }));
-    roll(`${name} · ${crit ? 'critique' : 'dégâts'} ${w.damageType}`, dice, dmgMod, { kind: 'damage', doubled: crit });
+    const d = crit ? critDmg : weaponDamage(w, str, ctx);
+    const extra = d.extra.flatMap(e => rollDice(e.count, e.die));
+    roll(`${name} · ${crit ? 'critique' : 'dégâts'} ${w.damageType}`, rollDice(d.count, d.die), d.modifier,
+      { kind: 'damage', doubled: crit, extra });
   };
 
   return (
@@ -96,11 +111,20 @@ function WeaponCard({ weapon: w, attackNo, niveau, str, atkStat, roll }: {
         </Pressable>
       </View>
       <View className="mb-3 flex-row flex-wrap items-center gap-1.5">
-        {w.agile && <Trait label="agile" />}
+        {traitLabels(w).map(t => <Trait key={t} label={t} />)}
         <Text className="text-sm text-muted-foreground">
           {w.stat} · {w.mastery} · {dmgFormula} {w.damageType}
         </Text>
       </View>
+
+      {w.twoHand > 0 && (
+        <Segmented className="mb-2" label="Prise de l'arme" value={twoHanded ? 1 : 0} onChange={v => setTwoHanded(v === 1)}
+          options={[{ value: 0, label: `1 main · d${w.die}` }, { value: 1, label: `2 mains · d${w.twoHand}` }]} />
+      )}
+      {w.backstabber && (
+        <Segmented className="mb-2" label="Cible" value={offGuard ? 1 : 0} onChange={v => setOffGuard(v === 1)}
+          options={[{ value: 0, label: 'Cible normale' }, { value: 1, label: 'Prise au dépourvu' }]} />
+      )}
 
       <View className="flex-row gap-2">
         <Button className="flex-1" onPress={() => roll(attackNo > 1 ? `${name} · ${attackNo}e attaque` : `${name} · attaque`, [{ sides: 20, value: rollDie(20) }], attack)}
@@ -112,8 +136,9 @@ function WeaponCard({ weapon: w, attackNo, niveau, str, atkStat, roll }: {
         <Button variant="outline" className="flex-1" onPress={() => rollDamage(false)} accessibilityLabel={`Dégâts ${dmgFormula}`}>
           <Text>Dégâts {dmgFormula}</Text>
         </Button>
-        <Button variant="outline" className="flex-1" onPress={() => rollDamage(true)} accessibilityLabel={`Dégâts critiques ${dmgFormula} fois 2`}>
-          <Text>Critique ×2</Text>
+        <Button variant="outline" className="flex-1" onPress={() => rollDamage(true)}
+          accessibilityLabel={`Dégâts critiques ${damageText(critDmg)} fois 2${critExtra}`}>
+          <Text>Critique ×2{critExtra}</Text>
         </Button>
       </View>
     </Card>

@@ -10,7 +10,7 @@ import { Stepper } from '../../components/ui/stepper';
 import { Text } from '../../components/ui/text';
 import { useCharacters } from '../../hooks/useCharacters';
 import { DAMAGE_DICE, damageTypes, masteryRanks, Weapon } from '../../types/character';
-import { checkModifier, damageStatMod, formatMod } from '../../utils/rules';
+import { checkModifier, damageText, formatMod, weaponDamage } from '../../utils/rules';
 
 const masteryOptions = masteryRanks.map(r => ({ value: r, label: r[0].toUpperCase() }));
 const dieOptions = DAMAGE_DICE.map(d => ({ value: d, label: `d${d}` }));
@@ -21,6 +21,23 @@ const dmgStatOptions = [
   { value: 'demi', label: '½ FOR' },
   { value: 'aucune', label: 'Aucune' },
 ] as const;
+
+const traitDieOptions = [{ value: 0 as const, label: '—' }, ...dieOptions];
+
+function TraitSwitch({ title, hint, value, onChange, last }: {
+  title: string; hint: string; value: boolean; onChange: (v: boolean) => void; last?: boolean;
+}) {
+  return (
+    <View className={last ? 'flex-row items-center justify-between' : 'mb-4 flex-row items-center justify-between'}>
+      <View className="flex-1 pr-3">
+        <Text className="font-semibold">{title}</Text>
+        <Text className="text-xs text-muted-foreground">{hint}</Text>
+      </View>
+      <Segmented className="w-36" options={[{ value: 0, label: 'Non' }, { value: 1, label: 'Oui' }]}
+        value={value ? 1 : 0} onChange={v => onChange(v === 1)} label={title} />
+    </View>
+  );
+}
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -66,7 +83,7 @@ export default function WeaponScreen() {
   };
 
   const attack = checkModifier(char.stats[weapon.stat], weapon.mastery, char.niveau, weapon.bonusEquip);
-  const dmgMod = damageStatMod(weapon.damageStat, char.stats.FOR) + weapon.damageBonus;
+  const dmg = damageText(weaponDamage(weapon, char.stats.FOR));
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
@@ -116,7 +133,7 @@ export default function WeaponScreen() {
         <Card>
           <CardHeader
             title="Dégâts"
-            right={<Text className="font-serif-bold text-lg text-primary">{weapon.diceCount}d{weapon.die}{dmgMod ? ` ${formatMod(dmgMod)}` : ''}</Text>}
+            right={<Text className="font-serif-bold text-lg text-primary">{dmg}</Text>}
           />
           <View className="mb-4 flex-row items-center justify-between">
             <View>
@@ -141,6 +158,23 @@ export default function WeaponScreen() {
             </View>
             <Stepper value={weapon.damageBonus} min={-5} max={20} format={formatMod} label="Bonus aux dégâts" onChange={v => set({ damageBonus: v })} />
           </View>
+        </Card>
+
+        <Card>
+          <CardHeader title="Traits" />
+          <Field label="Deux mains" hint="Dé utilisé quand l'arme est tenue à deux mains.">
+            <Segmented options={traitDieOptions} value={weapon.twoHand} onChange={v => set({ twoHand: v })} label="Trait deux mains" />
+          </Field>
+          <Field label="Mortelle (deadly)" hint="Critique : dé en plus après le doublement (2 avec frappe supérieure, 3 avec frappe majeure).">
+            <Segmented options={traitDieOptions} value={weapon.deadly} onChange={v => set({ deadly: v })} label="Trait mortelle" />
+          </Field>
+          <Field label="Fatale (fatal)" hint="Critique : les dés de l'arme passent à ce dé, plus un dé en plus.">
+            <Segmented options={traitDieOptions} value={weapon.fatal} onChange={v => set({ fatal: v })} label="Trait fatale" />
+          </Field>
+          <TraitSwitch title="Énergique (forceful)" hint="+1 par dé à la 2e attaque, +2 par dé à la 3e."
+            value={weapon.forceful} onChange={v => set({ forceful: v })} />
+          <TraitSwitch title="Traîtresse (backstabber)" hint="+1 contre une cible prise au dépourvu (+2 avec frappe supérieure)."
+            value={weapon.backstabber} onChange={v => set({ backstabber: v })} last />
         </Card>
 
         <Button variant="destructive" onPress={remove} accessibilityHint="Demande une confirmation.">
