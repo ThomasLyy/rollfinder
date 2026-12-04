@@ -11,7 +11,7 @@ import { Text } from '../../../components/ui/text';
 import { Feat, featFrName, gameData, traitLabel, useFeats } from '../../../data';
 import { useCharacters } from '../../../hooks/useCharacters';
 import { useOrigins } from '../../../hooks/useSheet';
-import { checkPrereqs, featsForSlot, featTitle, parseSlot, prereqContext, PrereqCheck, prereqStatus } from '../../../utils/build';
+import { checkPrereqs, featsForSlot, featSlots, featTitle, findSlot, parseSlot, slotFeat, prereqContext, PrereqCheck, prereqStatus } from '../../../utils/build';
 import { cn } from '../../../lib/utils';
 import { colors } from '../../../constants/theme';
 
@@ -21,9 +21,9 @@ const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').to
 export default function FeatScreen() {
   const insets = useSafeAreaInsets();
   const { slot: key } = useLocalSearchParams<{ slot: string }>();
-  const slot = parseSlot(key);
   const { active: char, update } = useCharacters();
   const o = useOrigins();
+  const slot = findSlot(o, char.niveau, char.build, gameData.effects, key) ?? parseSlot(key);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const selected = char.build.feats[key];
@@ -34,7 +34,8 @@ export default function FeatScreen() {
   const options = useMemo(() => {
     // A feat can be taken again only up to its own limit (Skill Training, Additional Lore…).
     const counts = new Map<string, number>();
-    Object.entries(char.build.feats).filter(([k]) => k !== key).forEach(([, id]) => counts.set(id, (counts.get(id) ?? 0) + 1));
+    featSlots(o, char.niveau, char.build, gameData.effects).filter(s => s.key !== key).map(s => slotFeat(char.build, s))
+      .forEach(id => id && counts.set(id, (counts.get(id) ?? 0) + 1));
     const order = { met: 0, unknown: 1, unmet: 2 };
     // Feats you qualify for first, then the newest (highest level) ones.
     return featsForSlot(slot, o, feats)

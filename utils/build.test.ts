@@ -77,7 +77,7 @@ test('feat effects: chosen skill, save, lore, HP, bonus feat slot', () => {
         feats: { 'skill-2': 'st', 'general-3': 'gt', 'general-1-general-3': 'canny', 'ancestry-1': 'tough', 'class-2': 'lore' },
         choices: { 'skill-2#0': 'skill:vol', 'general-1-general-3#0': 'reflex', 'class-2#0': 'Démons' },
     });
-    expect(featSlots(fighter, 3, b, effects).map(s => s.key)).toEqual(['ancestry-1', 'class-1', 'class-2', 'skill-2', 'general-3', 'general-1-general-3']);
+    expect(featSlots(o, 3, b, effects).map(s => s.key)).toEqual(['ancestry-1', 'class-1', 'class-2', 'skill-2', 'general-3', 'general-1-general-3']);
     expect(parseSlot('general-1-general-3')).toMatchObject({ category: 'general', level: 1, at: 3 });
     expect(skillRanks(b, o, 1, effects).vol).toBeUndefined();
     expect(skillRanks(b, o, 2, effects).vol).toBe(1);
@@ -94,7 +94,7 @@ test('changing class drops class feats, the bonus feats they granted and their c
 });
 
 test('feat slots and options', () => {
-    expect(featSlots(fighter, 3, build({}), {}).map(s => s.key)).toEqual(['ancestry-1', 'class-1', 'class-2', 'skill-2', 'general-3']);
+    expect(featSlots(o, 3, build({}), {}).map(s => s.key)).toEqual(['ancestry-1', 'class-1', 'class-2', 'skill-2', 'general-3']);
     const feats = [
         feat({ id: 'a', category: 'ancestry', traits: ['elf'] }),
         feat({ id: 'b', category: 'ancestry', traits: ['dwarf'] }),
@@ -104,6 +104,25 @@ test('feat slots and options', () => {
     expect(featsForSlot(parseSlot('ancestry-1'), o, feats).map(f => f.id)).toEqual(['a']);
     expect(featsForSlot(parseSlot('class-2'), o, feats).map(f => f.id)).toEqual(['c']);
     expect(featsForSlot(parseSlot('general-3'), o, feats).map(f => f.id)).toEqual(['d']);
+});
+
+test('background feat and class option: fixed slots, ranks, choices, dropped on change', () => {
+    const racket = { id: 'mm', level: 1, name: 'Stratège', nameEn: 'Mastermind', description: '', ranks: { medium: 1 }, effects: [],
+        features: [{ id: 'd3', level: 3, name: 'Doctrine', ranks: { fortitude: 3 }, effects: [] }] };
+    const rogue = { ...fighter, choices: [{ level: 1, flag: 'racket', name: 'Trafic', options: [racket] }] } as unknown as PfClass;
+    const bg = { ...acolyte, feats: ['sotc'] };
+    const fx: FeatEffects = { sotc: [{ type: 'lore', steps: [[0, 1]] }], mm: [{ type: 'rankChoice', options: ['skill:arcanes', 'skill:nature'], steps: [[0, 1]] }] };
+    const oo: Origins = { ...o, background: bg, cls: rogue };
+    const b = build({ choices: { 'class-racket-1': 'mm', 'class-racket-1#0': 'skill:nature', 'background-0#0': 'Scribes' } });
+    expect(featSlots(oo, 1, b, fx).slice(0, 2)).toMatchObject([{ key: 'background-0', fixed: 'sotc' }, { key: 'class-racket-1', fixed: 'mm' }]);
+    expect(skillRanks(b, oo, 1, fx).nature).toBe(1);
+    expect(classRanks(rogue, 3, {}, b)).toMatchObject({ 'defense:medium': 1, fortitude: 3 });
+    expect(classRanks(rogue, 2, {}, b).fortitude).toBe(2); // doctrine feature not yet
+    const data = { ancestries: [elf], heritages: [], backgrounds: [bg], classes: [rogue], effects: fx } as unknown as GameData;
+    const c = builtCharacter({ ...newCharacter(), origins: { ancestry: 'elf', background: 'aco', class: 'fig' }, build: b }, data);
+    expect(c.lores.map(l => l.name)).toContain('Scribes');
+    expect(dropFeats(b, 'background').choices).toEqual({ 'class-racket-1': 'mm', 'class-racket-1#0': 'skill:nature' });
+    expect(dropFeats(b, 'class').choices).toEqual({ 'background-0#0': 'Scribes' });
 });
 
 test('prerequisites: skill ranks, feats, abilities, unknown text', () => {
