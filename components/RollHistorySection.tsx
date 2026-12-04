@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { RollEntry } from '../types/dice';
-import { formatFormula, naturalResult } from '../utils/rules';
+import { describeEntry, naturalResult } from '../utils/rules';
 import { cn } from '../lib/utils';
 import { Card, CardHeader } from './ui/card';
 import { Text } from './ui/text';
@@ -29,17 +29,17 @@ export function RollHistorySection({ history, onClear }: Props) {
                 <Text className="py-2 text-sm text-muted-foreground">Aucun lancer pour l'instant.</Text>
             ) : (
                 history.map((entry, i) => {
-                    const nat = naturalResult(entry.rolls);
+                    const nat = naturalResult(entry.rolls, entry.kind);
                     const values = entry.rolls.map(r => r.value).join(' · ');
                     return (
                         <View key={entry.id} className={cn('flex-row items-center py-2.5', i > 0 && 'border-t border-border')}>
                             <View className="mr-3 flex-1">
                                 <Text className="font-semibold" numberOfLines={1}>
-                                    {entry.label ?? formatFormula(entry.rolls, entry.modifier)}
+                                    {entry.label ?? describeEntry(entry)}
                                 </Text>
                                 <Text className="mt-0.5 text-xs tabular-nums text-muted-foreground" numberOfLines={1}>
                                     {formatTime(entry.timestamp)}
-                                    {entry.label ? `  ·  ${formatFormula(entry.rolls, entry.modifier)}` : ''}
+                                    {entry.label ? `  ·  ${describeEntry(entry)}` : ''}
                                     {`  ·  [${values}]`}
                                 </Text>
                             </View>

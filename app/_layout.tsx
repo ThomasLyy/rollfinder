@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useFonts, Spectral_600SemiBold, Spectral_700Bold, Spectral_800ExtraBold } from '@expo-google-fonts/spectral';
 import { colors } from '../constants/theme';
+import { CharactersProvider } from '../hooks/useCharacters';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -19,9 +20,13 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   return (
-    <>
+    <CharactersProvider>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
-    </>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="characters" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="weapon/[id]" options={{ presentation: 'modal' }} />
+      </Stack>
+    </CharactersProvider>
   );
 }

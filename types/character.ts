@@ -1,3 +1,5 @@
+import { RollEntry } from './dice';
+
 export type MasteryRank = "inexpérimenté" | "qualifié" | "expert" | "maître" | "légendaire";
 
 export const masteryRanks: MasteryRank[] = ["inexpérimenté", "qualifié", "expert", "maître", "légendaire"];
@@ -23,29 +25,45 @@ export const statList: { key: StatKey; label: string }[] = [
 
 export type Proficiency = { mastery: MasteryRank; bonusEquip: number };
 
-export type Attack = Proficiency & {
+export const untrained: Proficiency = { mastery: "inexpérimenté", bonusEquip: 0 };
+
+export type Lore = Proficiency & { id: string; name: string };
+
+export const DAMAGE_DICE = [4, 6, 8, 10, 12] as const;
+export type DamageStat = 'FOR' | 'demi' | 'aucune'; // full STR (melee/thrown), half (propulsive), none (most ranged)
+export const damageTypes = ['contondant', 'perforant', 'tranchant'] as const;
+export type DamageType = (typeof damageTypes)[number];
+
+export type Weapon = Proficiency & {
+    id: string;
     name: string;
-    stat: "FOR" | "DEX";
+    stat: "FOR" | "DEX";      // attack-roll ability
+    agile: boolean;
+    diceCount: number;        // 1, or 2-4 with striking runes
+    die: (typeof DAMAGE_DICE)[number];
+    damageStat: DamageStat;
+    damageBonus: number;      // specialization, etc.
+    damageType: DamageType;
 };
 
 export type Character = {
+    id: string;
+    name: string;
     niveau: number;
     stats: Record<StatKey, number>;
     perception: Proficiency;
     saves: Record<string, Proficiency>;
     skills: Record<string, Proficiency>;
-    attacks: Attack[];
+    lores: Lore[];
+    weapons: Weapon[];
+    history: RollEntry[];
 };
-
-export const untrained: Proficiency = { mastery: "inexpérimenté", bonusEquip: 0 };
 
 export const skillList: { key: string; label: string; carac: StatKey }[] = [
     { key: "acrobaties", label: "Acrobaties", carac: "DEX" },
     { key: "arcanes", label: "Arcanes", carac: "INT" },
     { key: "artisanat", label: "Artisanat", carac: "INT" },
     { key: "athletisme", label: "Athlétisme", carac: "FOR" },
-    { key: "lore1", label: "Connaissances 1", carac: "INT" },
-    { key: "lore2", label: "Connaissances 2", carac: "INT" },
     { key: "diplomatie", label: "Diplomatie", carac: "CHA" },
     { key: "discretion", label: "Discrétion", carac: "DEX" },
     { key: "duperie", label: "Duperie", carac: "CHA" },
@@ -66,11 +84,31 @@ export const savesList: { key: string; label: string; carac: StatKey }[] = [
     { key: "volonte", label: "Volonté", carac: "SAG" },
 ];
 
-export const newCharacter = (): Character => ({
+export const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+export const newCharacter = (name = "Nouveau personnage"): Character => ({
+    id: newId(),
+    name,
     niveau: 1,
     stats: { FOR: 0, DEX: 0, CON: 0, INT: 0, SAG: 0, CHA: 0 },
     perception: { ...untrained },
     saves: {},
     skills: {},
-    attacks: [1, 2, 3, 4].map(() => ({ ...untrained, name: "", stat: "FOR" as const })),
+    lores: [],
+    weapons: [],
+    history: [],
+});
+
+export const newWeapon = (): Weapon => ({
+    ...untrained,
+    mastery: "qualifié",
+    id: newId(),
+    name: "",
+    stat: "FOR",
+    agile: false,
+    diceCount: 1,
+    die: 6,
+    damageStat: 'FOR',
+    damageBonus: 0,
+    damageType: 'tranchant',
 });

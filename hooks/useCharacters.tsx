@@ -1,0 +1,75 @@
+import React, { createContext, useContext, useState } from 'react';
+import { Character, newCharacter } from '../types/character';
+import { DetailedRoll, RollEntry } from '../types/dice';
+import { makeRollEntry } from '../utils/rules';
+import { usePersistentState } from './usePersistentState';
+import { HISTORY_SIZE } from './useDiceRoller';
+
+type Roster = { characters: Character[]; activeId: string };
+
+const initialRoster = (): Roster => {
+    const c = newCharacter();
+    return { characters: [c], activeId: c.id };
+};
+
+// Fill fields added after a character was saved, and guarantee at least one character.
+export function normalizeRoster(saved: any): Roster {
+    const list: Character[] = Array.isArray(saved?.characters)
+        ? saved.characters.map((c: any) => ({ ...newCharacter(), ...c }))
+        : [];
+    if (!list.length) return initialRoster();
+    const activeId = list.some(c => c.id === saved.activeId) ? saved.activeId : list[0].id;
+    return { characters: list, activeId };
+}
+
+type Store = {
+    characters: Character[];
+    active: Character;
+    update: (fn: (c: Character) => Character) => void;
+    select: (id: string) => void;
+    create: (name: string) => void;
+    remove: (id: string) => void;
+    roll: (label: string, rolls: DetailedRoll[], modifier: number, opts?: Parameters<typeof makeRollEntry>[3]) => void;
+    lastRoll: RollEntry | null;
+};
+
+const Ctx = createContext<Store | null>(null);
+
+export function CharactersProvider({ children }: { children: React.ReactNode }) {
+    const [roster, setRoster] = usePersistentState<Roster>('rollfinder:roster', initialRoster, normalizeRoster);
+    const [lastRoll, setLastRoll] = useState<RollEntry | null>(null);
+    const active = roster.characters.find(c => c.id === roster.activeId) ?? roster.characters[0];
+
+    const update: Store['update'] = fn =>
+        setRoster(r => ({ ...r, characters: r.characters.map(c => (c.id === r.activeId ? fn(c) : c)) }));
+
+    const store: Store = {
+        characters: roster.characters,
+        active,
+        update,
+        select: id => { setRoster(r => ({ ...r, activeId: id })); setLastRoll(null); },
+        create: name => {
+            const c = newCharacter(name.trim() || undefined);
+            setRoster(r => ({ characters: [...r.characters, c], activeId: c.id }));
+            setLastRoll(null);
+        },
+        remove: id => setRoster(r => normalizeRoster({
+            characters: r.characters.filter(c => c.id !== id),
+            activeId: r.activeId === id ? undefined : r.activeId,
+        })),
+        roll: (label, rolls, modifier, opts) => {
+            const entry = makeRollEntry(rolls, modifier, label, opts);
+            setLastRoll(entry);
+            update(c => ({ ...c, history: [entry, ...c.history].slice(0, HISTORY_SIZE) }));
+        },
+        lastRoll,
+    };
+
+    return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
+}
+
+export function useCharacters() {
+    const store = useContext(Ctx);
+    if (!store) throw new Error('useCharacters must be used inside CharactersProvider');
+    return store;
+}
