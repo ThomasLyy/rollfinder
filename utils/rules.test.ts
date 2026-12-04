@@ -119,6 +119,12 @@ test('export / import a character: new id, no history, junk refused', () => {
     expect(back.id).not.toBe(c.id);
     expect(importCharacter('{"name":"x"}')).toBeNull();
     expect(importCharacter('not json')).toBeNull();
+    // Wrong types would crash every screen once saved: refused instead.
+    const bad = (patch: object) => importCharacter(JSON.stringify({ rollfinder: 1, character: { ...c, ...patch } }));
+    expect(bad({ weapons: 'x' })).toBeNull();
+    expect(bad({ stats: null })).toBeNull();
+    expect(bad({ niveau: 999 })).toBeNull();
+    expect(bad({ spellcasting: { spells: 3 } })).toBeNull();
 });
 
 test('rollDie stays in range', () => {

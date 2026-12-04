@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState } from 'react';
-import { Character, newCharacter, newWeapon } from '../types/character';
+import { Character, newCharacter, newWeapon, statList } from '../types/character';
 import { DetailedRoll, RollEntry } from '../types/dice';
 import { makeRollEntry } from '../utils/rules';
 import { usePersistentState } from './usePersistentState';
@@ -32,13 +32,24 @@ export function normalizeRoster(saved: any): Roster {
 // Exported text: the character without its roll history.
 export const exportCharacter = (c: Character) => JSON.stringify({ rollfinder: 1, character: { ...c, history: [] } });
 
-// A character from exported text, with a new id; null if the text is not a Rollfinder export.
+const isObj = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+// The fields screens read without checks; pasted text with wrong types would crash them on every launch.
+const hasShape = (c: Character) =>
+    Number.isInteger(c.niveau) && c.niveau >= 1 && c.niveau <= 20
+    && isObj(c.stats) && statList.every(s => Number.isFinite(c.stats[s.key]))
+    && [c.lores, c.weapons, c.spellcasting.spells].every(Array.isArray) && c.weapons.every(isObj)
+    && [c.origins, c.build.boosts, c.build.skills, c.build.feats, c.build.choices, c.armor, c.perception, c.saves, c.skills,
+        c.play, c.play.conditions, c.spellcasting.slots, c.spellcasting.used, c.spellcasting.focus].every(isObj)
+    && (c.shield === null || isObj(c.shield));
+
+// A character from exported text, with a new id; null if the text is not a valid Rollfinder export.
 export function importCharacter(text: string): Character | null {
-    let data: any;
-    try { data = JSON.parse(text); } catch { return null; }
-    if (data?.rollfinder !== 1 || !data.character || typeof data.character !== 'object') return null;
-    const c = normalizeRoster({ characters: [data.character] }).characters[0];
-    return { ...c, id: newCharacter().id, name: String(c.name ?? '').slice(0, 40), history: [] };
+    try {
+        const data = JSON.parse(text);
+        if (data?.rollfinder !== 1 || !isObj(data.character)) return null;
+        const c = normalizeRoster({ characters: [data.character] }).characters[0];
+        return hasShape(c) ? { ...c, id: newCharacter().id, name: String(c.name ?? '').slice(0, 40), history: [] } : null;
+    } catch { return null; }
 }
 
 type Store = {

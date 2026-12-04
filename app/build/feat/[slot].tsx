@@ -12,11 +12,10 @@ import { Feat, featFrName, gameData, traitLabel, useFeats } from '../../../data'
 import { useCharacters } from '../../../hooks/useCharacters';
 import { useOrigins } from '../../../hooks/useSheet';
 import { checkPrereqs, featsForSlot, featSlots, findSlot, parseSlot, slotFeat, slotTitle, prereqContext, PrereqCheck, prereqStatus } from '../../../utils/build';
-import { cn } from '../../../lib/utils';
+import { cn, fold } from '../../../lib/utils';
 import { colors } from '../../../constants/theme';
 
 const rarityLabel: Record<string, string> = { uncommon: 'peu courant', rare: 'rare', unique: 'unique' };
-const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 export default function FeatScreen() {
   const insets = useSafeAreaInsets();

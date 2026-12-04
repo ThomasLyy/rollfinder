@@ -13,9 +13,8 @@ import { Spell, traitLabel, useSpells } from '../data';
 import { useCharacters } from '../hooks/useCharacters';
 import { useSheet } from '../hooks/useSheet';
 import { actionText, defenseText, topRank } from '../utils/spells';
-import { cn } from '../lib/utils';
+import { cn, fold } from '../lib/utils';
 
-const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 type Kind = 'spell' | 'cantrip' | 'focus';
 const kinds = [{ value: 'spell', label: 'Sorts' }, { value: 'cantrip', label: 'Tours de magie' }, { value: 'focus', label: 'Focalisés' }] as const;
 const rarityLabel: Record<string, string> = { uncommon: 'peu courant', rare: 'rare', unique: 'unique' };

@@ -9,10 +9,10 @@ import { equipment, traitLabel } from '../data';
 import { useCharacters } from '../hooks/useCharacters';
 import { Character, DamageDie, DamageType, WeaponCategory } from '../types/character';
 import { formatMod } from '../utils/rules';
+import { fold } from '../lib/utils';
 
 type Kind = 'weapon' | 'armor' | 'shield';
 type Entry = { id: string; name: string; nameEn: string; detail: string; traits: string[]; apply: (c: Character) => Character };
-const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const categoryFr: Record<string, string> = {
   simple: 'simple', martial: 'de guerre', advanced: 'évoluée', unarmed: 'à mains nues',
   unarmored: 'sans armure', light: 'légère', medium: 'intermédiaire', heavy: 'lourde',
