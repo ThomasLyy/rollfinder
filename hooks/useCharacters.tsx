@@ -21,6 +21,7 @@ export function normalizeRoster(saved: any): Roster {
             weapons: (c.weapons ?? []).map((w: any) => ({ ...newWeapon(), ...w })),
             build: { boosts: {}, skills: {}, feats: {}, choices: {}, ...c.build },
             play: { ...newCharacter().play, ...c.play },
+            spellcasting: { ...newCharacter().spellcasting, ...c.spellcasting },
         }))
         : [];
     if (!list.length) return initialRoster();

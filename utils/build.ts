@@ -6,6 +6,7 @@ import {
     armorCategories, Build, Character, MasteryRank, masteryRanks, StatKey, skillList, statList, weaponCategories,
 } from '../types/character';
 import { proficiencyBonus } from './rules';
+import { CLASS_TRADITION, defaultSlots } from './spells';
 
 export type FeatEffects = Record<string, FeatEffect[]>; // feat id -> effects
 export type GameData = { ancestries: Ancestry[]; heritages: Heritage[]; backgrounds: Background[]; classes: PfClass[]; effects: FeatEffects };
@@ -369,6 +370,7 @@ export function builtCharacter(c: Character, d: GameData): Character & { built: 
     if (!o.cls) return { ...c, built: false };
     const level = c.niveau;
     const { mods } = abilityMods(c.build, o, level);
+    const key = chosenBoosts(c.build, 'class', o)[0] ?? o.cls.keyAbility[0] ?? 'FOR';
     const taken = takenEffects(c.build, o, d.effects, level);
     const ranks = classRanks(o.cls, level, featRanks(c.build, taken, level), c.build);
     const skills = skillRanks(c.build, o, level, d.effects);
@@ -399,7 +401,13 @@ export function builtCharacter(c: Character, d: GameData): Character & { built: 
         armor: { ...c.armor, mastery: rankToMastery(ranks[`defense:${c.armor.category}`] ?? 0) },
         // Drained lowers max HP by level × value.
         maxHp: (o.ancestry?.hp ?? 0) + (o.cls.hp + mods.CON) * level + hpFromFeats - level * (c.play?.conditions.drained ?? 0),
-        classDc: 10 + mods[chosenBoosts(c.build, 'class', o)[0] ?? o.cls.keyAbility[0] ?? 'FOR'] + proficiencyBonus(rankToMastery(ranks.classdc), level),
+        classDc: 10 + mods[key] + proficiencyBonus(rankToMastery(ranks.classdc), level),
+        // Spells use the key attribute and the class's spellcasting rank; the tradition comes from the class when fixed.
+        spellcasting: {
+            ...c.spellcasting, stat: key, mastery: rankToMastery(ranks.spellcasting),
+            tradition: CLASS_TRADITION[o.cls.slug] ?? c.spellcasting.tradition,
+            slots: { ...defaultSlots(o.cls.slug, level), ...c.spellcasting.slots },
+        },
     };
 }
 

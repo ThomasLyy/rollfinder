@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import {
-    FEAT_CATEGORIES, isMundane, isRemaster, parseFr, toAncestry, toArmor, toBackground, toClass, toClassFeature, toFeat, toHeritage, toShield, toWeapon,
+    FEAT_CATEGORIES, isMundane, isRemaster, parseFr, toAncestry, toArmor, toBackground, toClass, toClassFeature, toFeat, toHeritage, toShield, toSpell, toWeapon,
     traitKey, type ClassFeatureInfo, type Fr,
 } from './pf2-transform.ts';
 
@@ -87,7 +87,11 @@ const equipment = {
     shields: byName(gear.filter(d => d.doc.type === 'shield').map(d => toShield(d.doc, d.fr))),
 };
 
+const spells = byName(readPack('spells').filter(d => d.doc.type === 'spell' && !d.doc.system.traits?.value?.includes('ritual')).map(d => toSpell(d.doc, d.fr)));
+
 mkdirSync(OUT, { recursive: true });
+writeFileSync(join(OUT, 'spells.json'), JSON.stringify(spells));
+console.log(`spells: ${spells.length} entries`);
 writeFileSync(join(OUT, 'equipment.json'), JSON.stringify(equipment));
 console.log(`equipment: ${equipment.weapons.length} weapons, ${equipment.armors.length} armors, ${equipment.shields.length} shields`);
 for (const [name, list] of Object.entries(out)) {
@@ -96,5 +100,8 @@ for (const [name, list] of Object.entries(out)) {
 }
 // Small files the sheet needs at startup, so the full feat list can load lazily.
 writeFileSync(join(OUT, 'feat-effects.json'), JSON.stringify(Object.fromEntries(out.feats.filter(f => f.effects.length).map(f => [f.id, f.effects]))));
-const traitSlugs = new Set([...out.feats, ...equipment.weapons, ...equipment.armors, ...equipment.shields].flatMap(f => f.traits));
+const traitSlugs = new Set([
+    ...[...out.feats, ...equipment.weapons, ...equipment.armors, ...equipment.shields, ...spells].flatMap(f => f.traits),
+    ...spells.flatMap(s => [...s.traditions, ...s.damage.map(d => d.type)]),
+]);
 writeFileSync(join(OUT, 'traits.json'), JSON.stringify(Object.fromEntries([...traitSlugs].flatMap(t => frUi[traitKey(t)] ? [[t, frUi[traitKey(t)]]] : []))));

@@ -209,7 +209,38 @@ export type WeaponItem = ReturnType<typeof toWeapon>;
 export type ArmorItem = ReturnType<typeof toArmor>;
 export type ShieldItem = ReturnType<typeof toShield>;
 
-// ---- Feat effects:the subset of Foundry rule elements the app can apply ----------------------
+// ---- Spells -----------------------------------------------------------------------------------
+
+const feetToM = (s: string) => s.replace(/(\d+)(?:-|\s)(?:foot|feet)/gi, (_, n) => `${(Number(n) * 0.3).toLocaleString('fr-FR')} m`);
+
+export function toSpell(doc: any, fr?: Fr) {
+    const s = doc.system;
+    const traits: string[] = s.traits?.value ?? [];
+    const h = s.heightening;
+    const formulas = (dmg: any): Record<string, string> =>
+        Object.fromEntries(Object.entries(dmg ?? {}).map(([k, v]: [string, any]) => [k, typeof v === 'string' ? v : String(v?.formula ?? '')]));
+    return {
+        ...common(doc, fr),
+        rank: (s.level?.value ?? 1) as number,
+        cantrip: traits.includes('cantrip'), focus: traits.includes('focus'),
+        traditions: (s.traits?.traditions ?? []) as string[],
+        traits,
+        actions: String(s.time?.value ?? ''),
+        range: feetToM(String(s.range?.value ?? '')),
+        area: s.area ? `${s.area.type} ${(s.area.value * 0.3).toLocaleString('fr-FR')} m` : '',
+        targets: String(s.target?.value ?? ''),
+        defense: s.defense?.save ? `${s.defense.save.basic ? 'basique ' : ''}${s.defense.save.statistic}` : traits.includes('attack') ? 'attack' : '',
+        duration: `${s.duration?.sustained ? 'maintenu ' : ''}${s.duration?.value ?? ''}`.trim(),
+        damage: Object.values(s.damage ?? {}).map((d: any) => ({ formula: String(d.formula), type: String(d.type ?? ''), applyMod: !!d.applyMod })),
+        // Interval: add `damage` every `interval` ranks. Fixed: damage formulas replaced from a rank on.
+        heighten: h?.type === 'interval' ? { interval: h.interval as number, damage: formulas(h.damage) }
+            : h?.type === 'fixed' ? { fixed: Object.fromEntries(Object.entries(h.levels ?? {}).filter(([, v]: [string, any]) => v.damage).map(([r, v]: [string, any]) => [r, formulas(v.damage)])) as Record<string, Record<string, string>> }
+            : undefined,
+    };
+}
+export type Spell = ReturnType<typeof toSpell>;
+
+// ---- Feat effects: the subset of Foundry rule elements the app can apply ----------------------
 
 // Rank value by character level: [[minLevel, rank], …], highest minLevel first.
 export type RankSteps = [number, number][];
