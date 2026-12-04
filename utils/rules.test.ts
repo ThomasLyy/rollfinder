@@ -58,6 +58,7 @@ test('roster normalization keeps at least one character and a valid active id', 
     const kept = normalizeRoster({ characters: [{ id: 'a', name: 'A' }], activeId: 'gone' });
     expect(kept.activeId).toBe('a');
     expect(kept.characters[0].weapons).toEqual([]); // missing fields filled
+    expect(normalizeRoster({ characters: [null, { id: 'b' }], activeId: 'b' }).characters.map(c => c.id)).toEqual(['b']); // broken entry skipped
 });
 
 test('weapon damage traits', () => {

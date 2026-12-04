@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Href, router } from 'expo-router';
 import { Check, ChevronRight, Circle } from 'lucide-react-native';
@@ -7,21 +7,18 @@ import { Screen } from '../../components/Screen';
 import { Card, CardHeader } from '../../components/ui/card';
 import { Stepper } from '../../components/ui/stepper';
 import { Text } from '../../components/ui/text';
-import { gameData, getFeats } from '../../data';
+import { gameData, useFeats } from '../../data';
 import { useCharacters } from '../../hooks/useCharacters';
 import { useOrigins } from '../../hooks/useSheet';
 import { skillList } from '../../types/character';
 import {
-  boostSlots, choiceKey, chosenBoosts, featSlots, freePicks, freeSkillCount, grantedSkills, intIncreasedAt, LEVEL_BOOSTS, Origins,
+  boostSlots, choiceKey, chosenBoosts, featSlots, featTitle, freePicks, freeSkillCount, grantedSkills, intIncreasedAt, LEVEL_BOOSTS, Origins,
+  targetLabel,
 } from '../../utils/build';
 import { cn } from '../../lib/utils';
 import { colors } from '../../constants/theme';
 
-const featTitle = { ancestry: "Don d'ascendance", class: 'Don de classe', skill: 'Don de compétence', general: 'Don général' };
 const boostTitle: Record<string, string> = { ancestry: "Primes d'ascendance", background: "Primes d'historique", class: 'Prime de classe' };
-const targetLabel = (t: string) =>
-  t.startsWith('skill:') ? skillList.find(s => `skill:${s.key}` === t)?.label ?? t
-    : ({ perception: 'Perception', fortitude: 'Vigueur', reflex: 'Réflexes', will: 'Volonté' } as Record<string, string>)[t] ?? t;
 
 type Row = { key: string; title: string; value?: string; done: boolean; href?: Href; disabledHint?: string; indent?: boolean };
 
@@ -29,7 +26,7 @@ export default function BuildScreen() {
   const { active: char, update } = useCharacters();
   const o = useOrigins();
   const { build, niveau } = char;
-  const feats = useMemo(() => (o.cls ? getFeats() : []), [o.cls]); // loads the feat list on first build
+  const feats = useFeats() ?? []; // names appear once the feat list has loaded
   const slots = featSlots(o.cls, niveau, build, gameData.effects);
 
   const boostRow = (source: string): Row => {

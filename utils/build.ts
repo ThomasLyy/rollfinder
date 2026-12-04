@@ -1,7 +1,10 @@
 // Character builder rules (PF2e Remaster): ability boosts, skill training and increases, class and feat
 // proficiency progression, feat slots, feat effects and prerequisites. Pure: game data is passed in.
 import type { Ancestry, Background, Feat, FeatCategory, FeatEffect, Heritage, PfClass, RankSteps } from '../scripts/pf2-transform';
-import { Build, Character, MasteryRank, masteryRanks, StatKey, skillList, statList } from '../types/character';
+import { skillKey } from '../scripts/pf2-transform';
+import {
+    armorCategories, Build, Character, MasteryRank, masteryRanks, StatKey, skillList, statList, weaponCategories,
+} from '../types/character';
 import { proficiencyBonus } from './rules';
 
 export type FeatEffects = Record<string, FeatEffect[]>; // feat id -> effects
@@ -69,6 +72,16 @@ export const intIncreasedAt = (build: Build, o: Origins, level: number) =>
 // ---- Feat slots -----------------------------------------------------------------------------
 
 export const CATEGORY_ORDER: FeatCategory[] = ['ancestry', 'class', 'skill', 'general'];
+export const featTitle: Record<FeatCategory, string> = {
+    ancestry: "Don d'ascendance", class: 'Don de classe', skill: 'Don de compétence', general: 'Don général',
+};
+
+// A new ancestry or class makes its old feats invalid: drop them, the bonus feats they granted, and their choices.
+export function dropFeats(build: Build, category: 'ancestry' | 'class'): Build {
+    const gone = (key: string) => key.split('#')[0].split('-').includes(category);
+    const keep = <T,>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([k]) => !gone(k)));
+    return { ...build, feats: keep(build.feats), choices: keep(build.choices) };
+}
 // level: highest feat level allowed; at: character level where the slot is gained (differs for bonus feats).
 export type FeatSlot = { key: string; category: FeatCategory; level: number; at: number; parent?: string };
 
@@ -111,6 +124,10 @@ export function featsForSlot(slot: FeatSlot, o: Origins, feats: Feat[]): Feat[] 
 
 export const stepsAt = (steps: RankSteps, level: number) => steps.find(([min]) => level >= min)?.[1] ?? 0;
 export const choiceKey = (slot: string, effect: number) => `${slot}#${effect}`;
+const TARGET_FR: Record<string, string> = { perception: 'Perception', fortitude: 'Vigueur', reflex: 'Réflexes', will: 'Volonté' };
+// Label of a feat-effect target: skill:<key>, perception or a save.
+export const targetLabel = (t: string) =>
+    t.startsWith('skill:') ? skillList.find(s => s.key === t.slice(6))?.label ?? t : TARGET_FR[t] ?? t;
 
 type TakenEffect = { slot: FeatSlot; effect: FeatEffect; index: number };
 
@@ -143,8 +160,8 @@ function featRanks(build: Build, list: TakenEffect[], level: number, upTo = leve
 
 export const rankToMastery = (r: number): MasteryRank => masteryRanks[Math.max(0, Math.min(4, r))];
 const maxSkillRank = (level: number) => (level >= 15 ? 4 : level >= 7 ? 3 : 2);
-const ATTACKS = ['simple', 'martial', 'advanced', 'unarmed'];
-const DEFENSES = ['unarmored', 'light', 'medium', 'heavy'];
+const ATTACKS: readonly string[] = weaponCategories;
+const DEFENSES: readonly string[] = armorCategories;
 
 // Perception, saves, attack:<cat> and defense:<cat> ranks from the class, its features and feats.
 export function classRanks(cls: PfClass | undefined, level: number, fromFeats: Record<string, number> = {}): Record<string, number> {
@@ -212,11 +229,7 @@ export type PrereqCheck = { text: string; status: 'met' | 'unmet' | 'unknown' };
 
 const RANK_WORDS: Record<string, number> = { trained: 1, expert: 2, master: 3, legendary: 4 };
 const RANK_FR = ['', 'qualifié', 'expert', 'maître', 'légendaire'];
-const SKILL_EN: Record<string, string> = {
-    acrobatics: 'acrobaties', arcana: 'arcanes', athletics: 'athletisme', crafting: 'artisanat', deception: 'duperie',
-    diplomacy: 'diplomatie', intimidation: 'intimidation', medicine: 'medecine', nature: 'nature', occultism: 'occultisme',
-    performance: 'representation', religion: 'religion', society: 'societe', stealth: 'discretion', survival: 'survie', thievery: 'vol',
-};
+const SKILL_EN = skillKey;
 const ABILITY_EN: Record<string, StatKey> = { strength: 'FOR', dexterity: 'DEX', constitution: 'CON', intelligence: 'INT', wisdom: 'SAG', charisma: 'CHA' };
 const skillLabel = (k: string) => skillList.find(s => s.key === k)?.label ?? k;
 

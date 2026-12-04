@@ -77,4 +77,3 @@ writeFileSync(join(OUT, 'feat-effects.json'), JSON.stringify(Object.fromEntries(
 const frUi = JSON.parse(readFileSync(join(SOURCES.fr.dir, 'lang/fr.json'), 'utf8')).PF2E ?? {};
 const traitSlugs = new Set(out.feats.flatMap(f => f.traits));
 writeFileSync(join(OUT, 'traits.json'), JSON.stringify(Object.fromEntries([...traitSlugs].flatMap(t => frUi[traitKey(t)] ? [[t, frUi[traitKey(t)]]] : []))));
-writeFileSync(join(OUT, 'meta.json'), JSON.stringify({ en: SOURCES.en.ref, fr: SOURCES.fr.ref, generated: new Date().toISOString() }));

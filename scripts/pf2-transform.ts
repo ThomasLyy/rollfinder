@@ -67,11 +67,10 @@ export function toAncestry(doc: any, slug: string, fr?: Fr) {
     const s = doc.system;
     return {
         ...common(doc, fr), slug,
-        hp: s.hp as number, size: s.size as string, speed: s.speed as number,
+        hp: s.hp as number, speed: s.speed as number,
         boosts: boostList(s.boosts), // a slot with all 6 abilities is a free boost
         flaws: boostList(s.flaws).flat(),
         traits: (s.traits?.value ?? []) as string[],
-        vision: s.vision as string,
     };
 }
 
@@ -117,7 +116,6 @@ export function toBackground(doc: any, fr?: Fr) {
             const i = fr?.arrays?.loreEN?.indexOf(en) ?? -1;
             return i >= 0 && fr?.arrays?.loreFR?.[i] ? fr.arrays.loreFR[i] : en;
         }) as string[],
-        feats: Object.values(s.items ?? {}).map((i: any) => i.name as string),
     };
 }
 
@@ -226,7 +224,6 @@ export function toClass(doc: any, slug: string, fr?: Fr, features: (ref: string)
         additionalSkills: (s.trainedSkills?.additional ?? 0) as number,
         attacks: s.attacks as Record<string, unknown>,
         defenses: s.defenses as Record<string, number>,
-        spellcasting: s.spellcasting as number,
         featLevels: {
             ancestry: s.ancestryFeatLevels?.value ?? [], class: s.classFeatLevels?.value ?? [],
             general: s.generalFeatLevels?.value ?? [], skill: s.skillFeatLevels?.value ?? [],

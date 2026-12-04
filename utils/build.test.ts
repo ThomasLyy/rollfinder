@@ -1,6 +1,6 @@
 import { expect, test } from '@jest/globals';
 import {
-    abilityMods, armorClass, builtCharacter, checkPrereqs, chosenBoosts, classRanks, FeatEffects, featSlots, featsForSlot,
+    abilityMods, armorClass, builtCharacter, checkPrereqs, chosenBoosts, classRanks, dropFeats, FeatEffects, featSlots, featsForSlot,
     GameData, intIncreasedAt, Origins, parseSlot, PrereqContext, skillRanks, splitPrereq,
 } from './build';
 import { Build, newCharacter, newWeapon } from '../types/character';
@@ -8,12 +8,12 @@ import type { Ancestry, Background, Feat, PfClass } from '../scripts/pf2-transfo
 
 const ALL = ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA'] as const;
 const base = { name: '', nameEn: '', rarity: 'common', source: '', description: '' };
-const elf = { ...base, id: 'elf', slug: 'elf', hp: 6, size: 'med', speed: 30, boosts: [['DEX'], ['INT'], [...ALL]], flaws: ['CON'], traits: [], vision: '' } as Ancestry;
+const elf = { ...base, id: 'elf', slug: 'elf', hp: 6, speed: 30, boosts: [['DEX'], ['INT'], [...ALL]], flaws: ['CON'], traits: [] } as Ancestry;
 const acolyte = { ...base, id: 'aco', boosts: [['INT', 'SAG'], [...ALL]], skills: ['religion'], lores: ['Connaissance du copiste'], feats: [] } as Background;
 const fighter = {
     ...base, id: 'fig', slug: 'fighter', hp: 10, keyAbility: ['FOR', 'DEX'], perception: 2, saves: { fortitude: 2, reflex: 2, will: 1 },
     skills: [], skillChoices: [['acrobaties', 'athletisme']], additionalSkills: 3,
-    attacks: { simple: 2, martial: 2, advanced: 1, unarmed: 2 }, defenses: { unarmored: 1, light: 1, medium: 1, heavy: 1 }, spellcasting: 0,
+    attacks: { simple: 2, martial: 2, advanced: 1, unarmed: 2 }, defenses: { unarmored: 1, light: 1, medium: 1, heavy: 1 },
     featLevels: { ancestry: [1, 5], class: [1, 2], general: [3], skill: [2] }, skillIncreaseLevels: [3, 5, 7],
     features: [{ level: 3, name: 'Bravoure', ranks: { will: 2 } }, { level: 9, name: 'Endurci', ranks: { fortitude: 3 } }, { level: 5, name: 'Maîtrise', ranks: { martial: 3 } }],
 } as unknown as PfClass;
@@ -86,6 +86,11 @@ test('feat effects: chosen skill, save, lore, HP, bonus feat slot', () => {
     expect(c.saves.reflexes.mastery).toBe('expert'); // Canny Acumen
     expect(c.lores.find(l => l.name === 'Démons')?.mastery).toBe('expert'); // Additional Lore at 3
     expect(c.maxHp).toBe(6 + (10 - 1) * 3 + 3); // Toughness +level
+});
+
+test('changing class drops class feats, the bonus feats they granted and their choices', () => {
+    const b = build({ feats: { 'class-1': 'a', 'general-1-class-1': 'b', 'ancestry-1': 'c', 'general-3': 'd' }, choices: { 'general-1-class-1#0': 'x', 'general-3#0': 'y' } });
+    expect(dropFeats(b, 'class')).toMatchObject({ feats: { 'ancestry-1': 'c', 'general-3': 'd' }, choices: { 'general-3#0': 'y' } });
 });
 
 test('feat slots and options', () => {
