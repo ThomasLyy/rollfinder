@@ -9,6 +9,7 @@ import { Trait } from '../../components/ui/badge';
 import { Text } from '../../components/ui/text';
 import { useCharacters } from '../../hooks/useCharacters';
 import { heritagesFor, OriginEntry, OriginKind, originLists, originTitles } from '../../data';
+import { dropFeats } from '../../utils/build';
 import { cn } from '../../lib/utils';
 import { colors } from '../../constants/theme';
 
@@ -36,7 +37,9 @@ export default function OriginScreen() {
       const origins = { ...c.origins, [kind]: e.id };
       // A new ancestry invalidates a heritage that belongs to another one.
       if (kind === 'ancestry' && !heritagesFor(e.id).some(h => h.id === origins.heritage)) delete origins.heritage;
-      return { ...c, origins };
+      const changed = c.origins[kind] && c.origins[kind] !== e.id;
+      const build = changed && (kind === 'ancestry' || kind === 'class') ? dropFeats(c.build, kind) : c.build;
+      return { ...c, origins, build };
     });
     router.back();
   };

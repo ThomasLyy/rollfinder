@@ -15,8 +15,9 @@ const initialRoster = (): Roster => {
 // Fill fields added after a character was saved, and guarantee at least one character.
 export function normalizeRoster(saved: any): Roster {
     const list: Character[] = Array.isArray(saved?.characters)
-        ? saved.characters.map((c: any) => ({
+        ? saved.characters.filter((c: any) => c && typeof c === 'object').map((c: any) => ({
             ...newCharacter(), ...c,
+            // shortcut: weapons saved before categories existed become 'martial'; the player fixes the others by hand.
             weapons: (c.weapons ?? []).map((w: any) => ({ ...newWeapon(), ...w })),
             build: { boosts: {}, skills: {}, feats: {}, choices: {}, ...c.build },
         }))

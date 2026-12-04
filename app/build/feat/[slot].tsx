@@ -8,14 +8,13 @@ import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { Trait } from '../../../components/ui/badge';
 import { Text } from '../../../components/ui/text';
-import { Feat, featFrName, gameData, getFeats, traitLabel } from '../../../data';
+import { Feat, featFrName, gameData, traitLabel, useFeats } from '../../../data';
 import { useCharacters } from '../../../hooks/useCharacters';
 import { useOrigins } from '../../../hooks/useSheet';
-import { checkPrereqs, featsForSlot, parseSlot, prereqContext, PrereqCheck, prereqStatus } from '../../../utils/build';
+import { checkPrereqs, featsForSlot, featTitle, parseSlot, prereqContext, PrereqCheck, prereqStatus } from '../../../utils/build';
 import { cn } from '../../../lib/utils';
 import { colors } from '../../../constants/theme';
 
-const titles = { ancestry: "Don d'ascendance", class: 'Don de classe', skill: 'Don de compétence', general: 'Don général' };
 const rarityLabel: Record<string, string> = { uncommon: 'peu courant', rare: 'rare', unique: 'unique' };
 const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
@@ -29,8 +28,9 @@ export default function FeatScreen() {
   const [open, setOpen] = useState<string | null>(null);
   const selected = char.build.feats[key];
 
-  const feats = getFeats();
-  const ctx = useMemo(() => prereqContext(char, o, feats, gameData.effects, slot), [char, o, key]);
+  const loaded = useFeats();
+  const feats = useMemo(() => loaded ?? [], [loaded]);
+  const ctx = useMemo(() => prereqContext(char, o, feats, gameData.effects, slot), [char, o, key, feats]);
   const options = useMemo(() => {
     // A feat can be taken again only up to its own limit (Skill Training, Additional Lore…).
     const counts = new Map<string, number>();
@@ -41,7 +41,7 @@ export default function FeatScreen() {
       .filter(f => (counts.get(f.id) ?? 0) < f.maxTakable)
       .map(feat => ({ feat, checks: checkPrereqs(feat, ctx, featFrName) }))
       .sort((a, b) => order[prereqStatus(a.checks)] - order[prereqStatus(b.checks)] || b.feat.level - a.feat.level);
-  }, [char.build.feats, key, o, ctx]);
+  }, [char.build.feats, key, o, ctx, feats]);
   const list = useMemo(() => {
     const q = fold(query.trim());
     return q ? options.filter(({ feat: f }) => fold(f.name).includes(q) || fold(f.nameEn).includes(q)) : options;
@@ -53,7 +53,8 @@ export default function FeatScreen() {
       if (id) next[key] = id; else delete next[key];
       // Choices made for the previous feat in this slot no longer apply.
       const choices = Object.fromEntries(Object.entries(c.build.choices).filter(([k]) => !k.startsWith(`${key}#`)));
-      return { ...c, build: { ...c.build, feats: next, choices } };
+      const { [`feat:${key}`]: _, ...skills } = c.skills; // item bonus of the Lore that feat gave
+      return { ...c, skills, build: { ...c.build, feats: next, choices } };
     });
     router.back();
   };
@@ -61,7 +62,7 @@ export default function FeatScreen() {
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <View className="w-full max-w-[520px] self-center px-3 pt-3">
-        <ModalHeader kicker={slot.parent ? `Niveau ${slot.at} · don bonus de niveau ${slot.level}` : `Niveau ${slot.at}`} title={titles[slot.category]} />
+        <ModalHeader kicker={slot.parent ? `Niveau ${slot.at} · don bonus de niveau ${slot.level}` : `Niveau ${slot.at}`} title={featTitle[slot.category]} />
         <Input value={query} onChangeText={setQuery} placeholder={`Rechercher parmi ${options.length} dons`}
           accessibilityLabel="Rechercher un don" className="mb-3" autoCorrect={false} />
       </View>
@@ -71,7 +72,7 @@ export default function FeatScreen() {
         keyboardShouldPersistTaps="handled"
         initialNumToRender={15}
         contentContainerClassName="w-full max-w-[520px] self-center px-3 pb-10"
-        ListEmptyComponent={<Text className="mt-6 text-center text-muted-foreground">Aucun don disponible.</Text>}
+        ListEmptyComponent={<Text className="mt-6 text-center text-muted-foreground">{loaded ? 'Aucun don disponible.' : 'Chargement des dons…'}</Text>}
         renderItem={({ item: { feat, checks } }) => (
           <FeatRow feat={feat} checks={checks} open={open === feat.id} selected={selected === feat.id}
             onToggle={() => setOpen(open === feat.id ? null : feat.id)} onChoose={() => setFeat(feat.id)} onRemove={() => setFeat()} />

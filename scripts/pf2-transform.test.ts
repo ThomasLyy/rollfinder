@@ -1,5 +1,31 @@
 import { expect, test } from '@jest/globals';
-import { htmlToText, parseFr, toAncestry, toBackground } from './pf2-transform';
+import { featEffects, htmlToText, parseFr, parseRankValue, toAncestry, toBackground } from './pf2-transform';
+
+test('parseRankValue reads numbers and nested level ternaries', () => {
+    expect(parseRankValue(2)).toEqual([[0, 2]]);
+    expect(parseRankValue('ternary(gte(@actor.level,15),4,ternary(gte(@actor.level,7),3,2))')).toEqual([[15, 4], [7, 3], [0, 2]]);
+    expect(parseRankValue('max(1,@actor.level)')).toBeNull();
+});
+
+const feat = (name: string, rules: object[]) => ({ name, system: { rules } });
+
+test('featEffects: chosen save, HP per level, bonus feat, predicated rules skipped', () => {
+    // Canny Acumen: the whole path is the choice.
+    expect(featEffects(feat('Canny Acumen', [
+        { key: 'ChoiceSet', flag: 'cannyAcumen', choices: [{ value: 'system.saves.fortitude.rank' }, { value: 'system.perception.rank' }] },
+        { key: 'ActiveEffectLike', mode: 'upgrade', path: '{item|flags.system.rulesSelections.cannyAcumen}', value: 'ternary(gte(@actor.level,17),3,2)' },
+    ]))).toEqual([{ type: 'rankChoice', options: ['fortitude', 'perception'], steps: [[17, 3], [0, 2]] }]);
+    expect(featEffects(feat('Toughness', [{ key: 'FlatModifier', selector: 'hp', value: '@actor.level' }])))
+        .toEqual([{ type: 'hp', perLevel: 1, flat: 0 }]);
+    expect(featEffects(feat('General Training', [
+        { key: 'ChoiceSet', flag: 'generalTraining', choices: { filter: ['item:trait:general', 'item:level:1'] } },
+        { key: 'GrantItem', uuid: '{item|flags.system.rulesSelections.generalTraining}' },
+    ]))).toEqual([{ type: 'grantFeat', category: 'general', level: 1 }]);
+    expect(featEffects(feat('X', [
+        { key: 'ActiveEffectLike', mode: 'upgrade', path: 'system.skills.athletics.rank', value: 2, predicate: ['armor:heavy'] },
+        { key: 'ActiveEffectLike', mode: 'upgrade', path: 'system.proficiencies.defenses.heavy.rank', value: 1 },
+    ]))).toEqual([{ type: 'rank', target: 'defense:heavy', steps: [[0, 1]] }]);
+});
 
 test('htmlToText keeps labels, strips tags and decodes entities', () => {
     const html = '<p>Gain @UUID[Compendium.pf2e.spells-srd.Item.abc]{Vol} and @UUID[Compendium.pf2e.feats-srd.Item.Toughness].</p>'
