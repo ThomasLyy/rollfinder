@@ -1,21 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, TextInput, View } from 'react-native';
 import { StatsSection } from '../../components/StatsSection';
 import { CheckHeader, CheckRow } from '../../components/CheckRow';
 import { RollHistorySection } from '../../components/RollHistorySection';
 import { RollToast } from '../../components/RollToast';
-import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
+import { Screen } from '../../components/Screen';
+import { Card, CardHeader } from '../../components/ui/card';
+import { Button } from '../../components/ui/button';
+import { Text } from '../../components/ui/text';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { HISTORY_SIZE } from '../../hooks/useDiceRoller';
 import { Attack, Character, newCharacter, Proficiency, savesList, skillList, untrained } from '../../types/character';
 import { RollEntry } from '../../types/dice';
 import { checkModifier, formatMod, makeRollEntry, mapPenalty, rollDie } from '../../utils/rules';
-import { colors, CONTENT_MAX, radius } from '../../constants/theme';
+import { cn } from '../../lib/utils';
+import { colors } from '../../constants/theme';
 
 export default function CharacterScreen() {
-  const insets = useSafeAreaInsets();
   const [char, setChar] = usePersistentState<Character>(
     'rollfinder:character', newCharacter, saved => ({ ...newCharacter(), ...saved }),
   );
@@ -59,162 +60,107 @@ export default function CharacterScreen() {
   const penalty = mapPenalty(attackNo, agile);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title} accessibilityRole="header">Personnage</Text>
-
-        <Card title="Caractéristiques">
-          <StatsSection
-            niveau={niveau}
-            onNiveauChange={n => update({ niveau: n })}
-            stats={stats}
-            onStatChange={(k, v) => update({ stats: { ...stats, [k]: v } })}
-          />
-        </Card>
-
-        <Card title="Perception & sauvegardes">
-          <CheckHeader />
-          <CheckRow
-            first
-            title="Perception"
-            subtitle={`SAG ${formatMod(stats.SAG)}`}
-            value={char.perception}
-            modifier={mod(stats.SAG, char.perception)}
-            onChange={c => update({ perception: { ...char.perception, ...c } })}
-            onRoll={() => roll("Perception", mod(stats.SAG, char.perception))}
-            rollLabel="Perception"
-          />
-          {savesList.map(({ key, label, carac }) => {
-            const p = char.saves[key] ?? untrained;
-            const m = mod(stats[carac], p);
-            return (
-              <CheckRow
-                key={key}
-                title={label}
-                subtitle={`${carac} ${formatMod(stats[carac])}`}
-                value={p}
-                modifier={m}
-                onChange={c => patchIn('saves', key, c)}
-                onRoll={() => roll(label, m)}
-                rollLabel={label}
-              />
-            );
-          })}
-        </Card>
-
-        <Card title="Attaques">
-          <View style={styles.mapRow}>
-            <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel="Attaque du tour">
-              {([1, 2, 3] as const).map(n => (
-                <Pressable
-                  key={n}
-                  onPress={() => setAttackNo(n)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: attackNo === n }}
-                  style={[styles.segItem, attackNo === n && styles.segActive]}
-                >
-                  <Text style={[styles.segText, attackNo === n && styles.segTextActive]}>{n === 1 ? '1re' : `${n}e`}</Text>
-                </Pressable>
-              ))}
-            </View>
-            <Pressable
-              onPress={() => setAgile(a => !a)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: agile }}
-              style={[styles.toggle, agile && styles.segActive]}
-            >
-              <Text style={[styles.segText, agile && styles.segTextActive]}>Agile</Text>
-            </Pressable>
-            <Text style={styles.penalty}>{penalty ? formatMod(penalty) : '—'}</Text>
-          </View>
-          <CheckHeader />
-          {char.attacks.map((atk, i) => {
-            const name = atk.name.trim() || `Attaque ${i + 1}`;
-            const m = mod(stats[atk.stat], atk) + penalty;
-            return (
-              <CheckRow
-                key={i}
-                first={i === 0}
-                title={
-                  <TextInput
-                    value={atk.name}
-                    onChangeText={t => patchAttack(i, { name: t })}
-                    placeholder={`Attaque ${i + 1}`}
-                    placeholderTextColor={colors.faint}
-                    style={styles.nameInput}
-                    maxLength={40}
-                    accessibilityLabel={`Nom de l'attaque ${i + 1}`}
-                  />
-                }
-                subtitle={
-                  <Pressable
-                    onPress={() => patchAttack(i, { stat: atk.stat === 'FOR' ? 'DEX' : 'FOR' })}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Caractéristique : ${atk.stat}. Appuyer pour changer.`}
-                  >
-                    <Text style={styles.statToggle}>{atk.stat} {formatMod(stats[atk.stat])} ⇄</Text>
-                  </Pressable>
-                }
-                value={atk}
-                modifier={m}
-                onChange={c => patchAttack(i, c)}
-                onRoll={() => roll(attackNo > 1 ? `${name} (${attackNo}e, ${formatMod(penalty)})` : name, m)}
-                rollLabel={name}
-              />
-            );
-          })}
-        </Card>
-
-        <Card title="Compétences">
-          <CheckHeader />
-          {skillList.map(({ key, label, carac }, i) => {
-            const p = char.skills[key] ?? untrained;
-            const m = mod(stats[carac], p);
-            return (
-              <CheckRow
-                key={key}
-                first={i === 0}
-                title={label}
-                subtitle={`${carac} ${formatMod(stats[carac])}`}
-                value={p}
-                modifier={m}
-                onChange={c => patchIn('skills', key, c)}
-                onRoll={() => roll(label, m)}
-                rollLabel={label}
-              />
-            );
-          })}
-        </Card>
-
-        <RollHistorySection history={history} onClear={() => setHistory([])} />
-
-        <Button
-          label={confirmReset ? "Appuie encore pour tout effacer" : "Réinitialiser la fiche"}
-          variant="danger"
-          onPress={handleReset}
-          accessibilityHint="Efface la fiche et l'historique. Demande une confirmation."
-          style={styles.reset}
+    <Screen kicker={`Niveau ${niveau}`} title="Personnage" overlay={<RollToast entry={lastRoll} />}>
+      <Card>
+        <CardHeader title="Caractéristiques" />
+        <StatsSection
+          niveau={niveau}
+          onNiveauChange={n => update({ niveau: n })}
+          stats={stats}
+          onStatChange={(k, v) => update({ stats: { ...stats, [k]: v } })}
         />
-      </ScrollView>
-      <RollToast entry={lastRoll} />
-    </View>
+      </Card>
+
+      <Card>
+        <CardHeader title="Défenses & sens" />
+        <CheckHeader />
+        <CheckRow
+          first
+          title="Perception"
+          subtitle={`SAG ${formatMod(stats.SAG)}`}
+          value={char.perception}
+          modifier={mod(stats.SAG, char.perception)}
+          onChange={c => update({ perception: { ...char.perception, ...c } })}
+          onRoll={() => roll("Perception", mod(stats.SAG, char.perception))}
+          rollLabel="Perception"
+        />
+        {savesList.map(({ key, label, carac }) => {
+          const p = char.saves[key] ?? untrained;
+          const m = mod(stats[carac], p);
+          return (
+            <CheckRow key={key} title={label} subtitle={`${carac} ${formatMod(stats[carac])}`} value={p} modifier={m}
+              onChange={c => patchIn('saves', key, c)} onRoll={() => roll(label, m)} rollLabel={label} />
+          );
+        })}
+      </Card>
+
+      <Card>
+        <CardHeader title="Attaques" />
+        <View className="mb-3 flex-row items-center gap-2">
+          <View className="flex-row rounded-md bg-secondary p-0.5" accessibilityRole="radiogroup" accessibilityLabel="Attaque du tour">
+            {([1, 2, 3] as const).map(n => (
+              <Pressable key={n} onPress={() => setAttackNo(n)} accessibilityRole="radio"
+                accessibilityState={{ selected: attackNo === n }}
+                className={cn('h-8 justify-center rounded px-3', attackNo === n && 'bg-trait')}>
+                <Text className={cn('text-sm font-semibold', attackNo === n ? 'text-primary-foreground' : 'text-muted-foreground')}>
+                  {n === 1 ? '1re' : `${n}e`}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <Pressable onPress={() => setAgile(a => !a)} accessibilityRole="checkbox" accessibilityState={{ checked: agile }}
+            className={cn('h-9 justify-center rounded-md border px-3', agile ? 'border-accent bg-trait' : 'border-transparent bg-secondary')}>
+            <Text className={cn('text-xs font-bold uppercase tracking-wider', agile ? 'text-primary-foreground' : 'text-muted-foreground')}>Agile</Text>
+          </Pressable>
+          <Text className="ml-auto font-serif-bold text-base tabular-nums text-primary">{penalty ? formatMod(penalty) : '—'}</Text>
+        </View>
+        <CheckHeader />
+        {char.attacks.map((atk, i) => {
+          const name = atk.name.trim() || `Attaque ${i + 1}`;
+          const m = mod(stats[atk.stat], atk) + penalty;
+          return (
+            <CheckRow
+              key={i}
+              first={i === 0}
+              title={
+                <TextInput value={atk.name} onChangeText={t => patchAttack(i, { name: t })} placeholder={`Attaque ${i + 1}`}
+                  placeholderTextColor={colors.faint} maxLength={40} accessibilityLabel={`Nom de l'attaque ${i + 1}`}
+                  className="py-0.5 text-base font-semibold text-foreground" />
+              }
+              subtitle={
+                <Pressable onPress={() => patchAttack(i, { stat: atk.stat === 'FOR' ? 'DEX' : 'FOR' })} hitSlop={8}
+                  accessibilityRole="button" accessibilityLabel={`Caractéristique : ${atk.stat}. Appuyer pour changer.`}>
+                  <Text className="text-xs font-semibold text-primary">{atk.stat} {formatMod(stats[atk.stat])} ⇄</Text>
+                </Pressable>
+              }
+              value={atk}
+              modifier={m}
+              onChange={c => patchAttack(i, c)}
+              onRoll={() => roll(attackNo > 1 ? `${name} (${attackNo}e, ${formatMod(penalty)})` : name, m)}
+              rollLabel={name}
+            />
+          );
+        })}
+      </Card>
+
+      <Card>
+        <CardHeader title="Compétences" />
+        <CheckHeader />
+        {skillList.map(({ key, label, carac }, i) => {
+          const p = char.skills[key] ?? untrained;
+          const m = mod(stats[carac], p);
+          return (
+            <CheckRow key={key} first={i === 0} title={label} subtitle={`${carac} ${formatMod(stats[carac])}`} value={p}
+              modifier={m} onChange={c => patchIn('skills', key, c)} onRoll={() => roll(label, m)} rollLabel={label} />
+          );
+        })}
+      </Card>
+
+      <RollHistorySection history={history} onClear={() => setHistory([])} />
+
+      <Button variant="destructive" onPress={handleReset} accessibilityHint="Efface la fiche et l'historique. Demande une confirmation.">
+        <Text>{confirmReset ? "Appuie encore pour tout effacer" : "Réinitialiser la fiche"}</Text>
+      </Button>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 12, paddingBottom: 96, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' },
-  title: { fontSize: 28, fontWeight: '800', color: colors.ink, marginVertical: 12, marginLeft: 4 },
-  mapRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
-  segment: { flexDirection: 'row', backgroundColor: colors.sunken, borderRadius: radius.sm, padding: 2 },
-  segItem: { paddingHorizontal: 12, height: 32, justifyContent: 'center', borderRadius: 6 },
-  segActive: { backgroundColor: colors.ink },
-  segText: { fontSize: 14, fontWeight: '600', color: colors.muted },
-  segTextActive: { color: '#fff' },
-  toggle: { paddingHorizontal: 12, height: 36, justifyContent: 'center', borderRadius: radius.sm, backgroundColor: colors.sunken },
-  penalty: { marginLeft: 'auto', fontSize: 15, fontWeight: '700', color: colors.accent, fontVariant: ['tabular-nums'] },
-  nameInput: { fontSize: 15, fontWeight: '600', color: colors.ink, paddingVertical: 2, paddingHorizontal: 0 },
-  statToggle: { fontSize: 12, color: colors.accent, fontWeight: '600', marginTop: 1 },
-  reset: { marginTop: 4 },
-});

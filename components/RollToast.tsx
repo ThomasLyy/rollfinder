@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import { RollEntry } from '../types/dice';
 import { formatFormula, naturalResult } from '../utils/rules';
-import { colors, radius } from '../constants/theme';
+import { cn } from '../lib/utils';
+import { Text } from './ui/text';
 
 // Slides up with the latest roll, hides after a few seconds. A new roll restarts the timer.
 export function RollToast({ entry }: { entry: RollEntry | null }) {
@@ -22,43 +23,41 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
 
     if (!shown) return null;
     const nat = naturalResult(shown.rolls);
-    const accent = nat === 'crit' ? colors.crit : nat === 'fumble' ? colors.fumble : colors.ink;
+    const d20 = shown.rolls.length === 1 && shown.rolls[0].sides === 20 ? shown.rolls[0].value : null;
 
     return (
         <Animated.View
-            style={[styles.wrap, {
+            style={{
+                position: 'absolute', left: 12, right: 12, bottom: 12, alignItems: 'center',
                 opacity: anim,
                 transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }],
-            }]}
+            }}
             accessibilityLiveRegion="polite"
         >
-            <Pressable onPress={() => setShown(null)} style={[styles.toast, { borderLeftColor: accent }]}
-                accessibilityLabel={`${shown.label}, total ${shown.total}`} accessibilityHint="Appuyer pour fermer">
-                <View style={{ flex: 1 }}>
-                    <Text style={styles.label} numberOfLines={1}>{shown.label}</Text>
-                    <Text style={styles.detail}>
-                        {formatFormula(shown.rolls, shown.modifier)}  ·  d20 = {shown.rolls[0]?.value}
+            <Pressable
+                onPress={() => setShown(null)}
+                accessibilityLabel={`${shown.label}, total ${shown.total}`}
+                accessibilityHint="Appuyer pour fermer"
+                className={cn(
+                    'w-full max-w-[496px] flex-row items-center rounded-lg border border-border border-l-4 bg-card px-4 py-3 shadow-lg',
+                    nat === 'crit' ? 'border-l-success' : nat === 'fumble' ? 'border-l-destructive' : 'border-l-primary',
+                )}
+            >
+                <View className="flex-1">
+                    <Text className="font-bold" numberOfLines={1}>{shown.label}</Text>
+                    <Text className="mt-0.5 text-sm tabular-nums text-muted-foreground">
+                        {formatFormula(shown.rolls, shown.modifier)}
+                        {d20 !== null ? `  ·  d20 = ${d20}` : `  ·  [${shown.rolls.map(r => r.value).join(' · ')}]`}
                         {nat === 'crit' ? '  ·  20 naturel' : nat === 'fumble' ? '  ·  1 naturel' : ''}
                     </Text>
                 </View>
-                <Text style={[styles.total, { color: accent }]}>{shown.total}</Text>
+                <Text className={cn(
+                    'ml-3 font-serif-xbold text-4xl tabular-nums',
+                    nat === 'crit' && 'text-success', nat === 'fumble' && 'text-destructive',
+                )}>
+                    {shown.total}
+                </Text>
             </Pressable>
         </Animated.View>
     );
 }
-
-const styles = StyleSheet.create({
-    wrap: { position: 'absolute', left: 12, right: 12, bottom: 12, alignItems: 'center' },
-    toast: {
-        width: '100%', maxWidth: 496,
-        flexDirection: 'row', alignItems: 'center',
-        backgroundColor: colors.surface,
-        borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, borderLeftWidth: 4,
-        paddingVertical: 12, paddingHorizontal: 16,
-        shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
-        elevation: 6,
-    },
-    label: { fontSize: 15, fontWeight: '700', color: colors.ink },
-    detail: { fontSize: 13, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] },
-    total: { fontSize: 34, fontWeight: '800', marginLeft: 12, fontVariant: ['tabular-nums'] },
-});
