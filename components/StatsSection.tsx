@@ -1,9 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { StatKey, statList } from '../types/character';
 import { formatMod } from '../utils/rules';
-import { Stepper } from './ui/Stepper';
-import { colors } from '../constants/theme';
+import { Stepper } from './ui/stepper';
+import { Text } from './ui/text';
 
 interface Props {
     niveau: number;
@@ -15,40 +15,20 @@ interface Props {
 export function StatsSection({ niveau, onNiveauChange, stats, onStatChange }: Props) {
     return (
         <View>
-            <View style={styles.levelRow}>
-                <Text style={styles.levelLabel}>Niveau</Text>
+            <View className="mb-2 flex-row items-center justify-between border-b border-border pb-3">
+                <Text className="font-serif-bold text-lg">Niveau</Text>
                 <Stepper value={niveau} min={1} max={20} label="Niveau" onChange={onNiveauChange} />
             </View>
-            <View style={styles.grid}>
+            <View className="-mx-1 flex-row flex-wrap">
                 {statList.map(({ key, label }) => (
-                    <View key={key} style={styles.cell}>
-                        <Text style={styles.key}>{key}</Text>
-                        <Text style={styles.name}>{label}</Text>
-                        <Stepper
-                            size="sm"
-                            value={stats[key]}
-                            min={-5}
-                            max={7}
-                            format={formatMod}
-                            label={label}
-                            onChange={v => onStatChange(key, v)}
-                        />
+                    <View key={key} className="w-1/3 items-center py-2">
+                        <Text className="font-serif-bold text-base tracking-wider">{key}</Text>
+                        <Text className="mb-1.5 text-[11px] text-muted-foreground">{label}</Text>
+                        <Stepper size="sm" value={stats[key]} min={-5} max={7} format={formatMod} label={label}
+                            onChange={v => onStatChange(key, v)} />
                     </View>
                 ))}
             </View>
         </View>
     );
 }
-
-const styles = StyleSheet.create({
-    levelRow: {
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-        paddingBottom: 12, marginBottom: 8,
-        borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
-    },
-    levelLabel: { fontSize: 17, fontWeight: '700', color: colors.ink },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
-    cell: { width: '33.33%', alignItems: 'center', paddingVertical: 8 },
-    key: { fontSize: 15, fontWeight: '800', color: colors.ink, letterSpacing: 0.5 },
-    name: { fontSize: 11, color: colors.muted, marginBottom: 6 },
-});

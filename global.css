@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* shadcn-style tokens, Pathfinder palette: parchment, ink, crimson, gold. */
+:root {
+  --background: 40 38% 92%;
+  --foreground: 28 22% 11%;
+  --card: 42 50% 97%;
+  --card-foreground: 28 22% 11%;
+  --primary: 4 76% 31%;
+  --primary-foreground: 42 60% 96%;
+  --secondary: 38 33% 86%;
+  --secondary-foreground: 28 22% 14%;
+  --muted: 38 30% 88%;
+  --muted-foreground: 30 12% 38%;
+  --accent: 42 52% 54%;
+  --accent-foreground: 28 22% 11%;
+  --destructive: 2 70% 42%;
+  --border: 38 30% 78%;
+  --input: 38 30% 74%;
+  --ring: 4 76% 31%;
+  --success: 145 45% 30%;
+  --trait: 0 100% 20%;
+}

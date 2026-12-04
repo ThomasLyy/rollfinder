@@ -1,26 +1,28 @@
 ﻿import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Pressable, View } from 'react-native';
+import { Dices } from 'lucide-react-native';
 import { MasteryRank, Proficiency } from '../types/character';
 import { clamp, cycleMastery, formatMod } from '../utils/rules';
-import { Stepper } from './ui/Stepper';
-import { colors, radius } from '../constants/theme';
+import { cn } from '../lib/utils';
+import { colors } from '../constants/theme';
+import { Stepper } from './ui/stepper';
+import { Text } from './ui/text';
 
-const masteryStyle: Record<MasteryRank, { letter: string; bg: string; fg: string }> = {
-    "inexpérimenté": { letter: "I", bg: colors.sunken, fg: colors.faint },
-    "qualifié": { letter: "Q", bg: '#E8DDCB', fg: colors.ink },
-    "expert": { letter: "E", bg: '#CFAE7C', fg: colors.ink },
-    "maître": { letter: "M", bg: colors.accent, fg: '#fff' },
-    "légendaire": { letter: "L", bg: colors.ink, fg: '#E8C77A' },
+const masteryStyle: Record<MasteryRank, { letter: string; box: string; text: string }> = {
+    "inexpérimenté": { letter: "I", box: 'bg-secondary border-transparent', text: 'text-muted-foreground' },
+    "qualifié": { letter: "Q", box: 'bg-card border-input', text: 'text-foreground' },
+    "expert": { letter: "E", box: 'bg-accent/30 border-accent', text: 'text-foreground' },
+    "maître": { letter: "M", box: 'bg-trait border-accent', text: 'text-primary-foreground' },
+    "légendaire": { letter: "L", box: 'bg-foreground border-accent', text: 'text-accent' },
 };
 
 export function CheckHeader() {
     return (
-        <View style={styles.headerRow}>
-            <Text style={[styles.headerCell, { flex: 1, textAlign: 'left', marginLeft: 0 }]}> </Text>
-            <Text style={[styles.headerCell, { width: 32 }]}>Maît.</Text>
-            <Text style={[styles.headerCell, { width: 80 }]}>Objet</Text>
-            <Text style={[styles.headerCell, { width: 58 }]}>Jet</Text>
+        <View className="flex-row items-center pb-1">
+            <View className="flex-1" />
+            <Text className="ml-1.5 w-8 text-center text-[11px] font-semibold text-muted-foreground">Maît.</Text>
+            <Text className="ml-1.5 w-[84px] text-center text-[11px] font-semibold text-muted-foreground">Objet</Text>
+            <Text className="ml-1.5 w-[60px] text-center text-[11px] font-semibold text-muted-foreground">Jet</Text>
         </View>
     );
 }
@@ -40,10 +42,10 @@ interface Props {
 export function CheckRow({ title, subtitle, value, modifier, onChange, onRoll, rollLabel, first }: Props) {
     const m = masteryStyle[value.mastery] ?? masteryStyle["inexpérimenté"];
     return (
-        <View style={[styles.row, !first && styles.divider]}>
-            <View style={styles.labelCol}>
-                {typeof title === 'string' ? <Text style={styles.title} numberOfLines={2}>{title}</Text> : title}
-                {typeof subtitle === 'string' ? <Text style={styles.subtitle}>{subtitle}</Text> : subtitle}
+        <View className={cn('min-h-[52px] flex-row items-center py-1.5', !first && 'border-t border-border')}>
+            <View className="min-w-0 flex-1">
+                {typeof title === 'string' ? <Text className="font-semibold" numberOfLines={2}>{title}</Text> : title}
+                {typeof subtitle === 'string' ? <Text className="text-xs text-muted-foreground">{subtitle}</Text> : subtitle}
             </View>
             <Pressable
                 onPress={() => onChange({ mastery: cycleMastery(value.mastery, 1) })}
@@ -52,53 +54,23 @@ export function CheckRow({ title, subtitle, value, modifier, onChange, onRoll, r
                 accessibilityRole="button"
                 accessibilityLabel={`Maîtrise : ${value.mastery}`}
                 accessibilityHint="Appuyer pour augmenter, appui long pour diminuer."
-                style={({ pressed }) => [styles.mastery, { backgroundColor: m.bg }, pressed && { opacity: 0.7 }]}
+                className={cn('ml-1.5 h-8 w-8 items-center justify-center rounded-sm border active:opacity-70', m.box)}
             >
-                <Text style={[styles.masteryText, { color: m.fg }]}>{m.letter}</Text>
+                <Text className={cn('font-serif-bold text-base', m.text)}>{m.letter}</Text>
             </Pressable>
-            <View style={styles.itemCol}>
-                <Stepper
-                    size="sm"
-                    value={value.bonusEquip}
-                    min={-5}
-                    max={5}
-                    format={formatMod}
-                    label="Bonus d'objet"
-                    onChange={v => onChange({ bonusEquip: clamp(v, -5, 5) })}
-                />
+            <View className="ml-1.5 w-[84px] items-center">
+                <Stepper size="sm" value={value.bonusEquip} min={-5} max={5} format={formatMod} label="Bonus d'objet"
+                    onChange={v => onChange({ bonusEquip: clamp(v, -5, 5) })} />
             </View>
             <Pressable
                 onPress={onRoll}
                 accessibilityRole="button"
                 accessibilityLabel={`Lancer ${rollLabel}, modificateur ${formatMod(modifier)}`}
-                style={({ pressed }) => [styles.roll, pressed && styles.rollPressed]}
+                className="ml-1.5 h-10 w-[60px] flex-row items-center justify-center gap-1 rounded-md border-2 border-primary bg-card active:bg-primary/10"
             >
-                <MaterialCommunityIcons name="dice-d20-outline" size={14} color={colors.accent} />
-                <Text style={styles.rollText}>{formatMod(modifier)}</Text>
+                <Dices size={14} color={colors.accent} />
+                <Text className="font-bold tabular-nums text-primary">{formatMod(modifier)}</Text>
             </Pressable>
         </View>
     );
 }
-
-const styles = StyleSheet.create({
-    headerRow: { flexDirection: 'row', alignItems: 'center', paddingBottom: 4 },
-    headerCell: { fontSize: 11, color: colors.faint, textAlign: 'center', fontWeight: '600', marginLeft: 6 },
-    row: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 6 },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-    labelCol: { flex: 1, minWidth: 0 },
-    title: { fontSize: 15, fontWeight: '600', color: colors.ink },
-    subtitle: { fontSize: 12, color: colors.muted, marginTop: 1 },
-    mastery: {
-        width: 32, height: 32, borderRadius: radius.sm, marginLeft: 6,
-        alignItems: 'center', justifyContent: 'center',
-    },
-    masteryText: { fontSize: 14, fontWeight: '800' },
-    itemCol: { width: 80, marginLeft: 6, alignItems: 'center' },
-    roll: {
-        width: 58, height: 38, marginLeft: 6, borderRadius: radius.sm,
-        borderWidth: 1.5, borderColor: colors.accent,
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3,
-    },
-    rollPressed: { backgroundColor: colors.accentSoft },
-    rollText: { fontSize: 15, fontWeight: '700', color: colors.accent, fontVariant: ['tabular-nums'] },
-});

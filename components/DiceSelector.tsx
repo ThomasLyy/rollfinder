@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { DICE, DiceType } from '../types/dice';
-import { colors, radius } from '../constants/theme';
+import { cn } from '../lib/utils';
+import { Text } from './ui/text';
 
 interface Props {
     quantities: Partial<Record<DiceType, number>>;
@@ -11,22 +12,27 @@ interface Props {
 // Tap a die to add one, tap the corner badge to remove one, long-press to clear it.
 export function DiceSelector({ quantities, onChange }: Props) {
     return (
-        <View style={styles.grid}>
+        <View className="-mx-1 flex-row flex-wrap">
             {DICE.map(sides => {
                 const qty = quantities[sides] ?? 0;
                 const active = qty > 0;
                 return (
-                    <View key={sides} style={styles.slot}>
+                    <View key={sides} className="w-1/4 p-1">
                         <Pressable
                             onPress={() => onChange(sides, qty + 1)}
                             onLongPress={() => onChange(sides, 0)}
                             accessibilityRole="button"
                             accessibilityLabel={`d${sides}, ${qty} sélectionné${qty > 1 ? 's' : ''}`}
                             accessibilityHint="Ajoute un dé. Appui long pour retirer tous ces dés."
-                            style={({ pressed }) => [styles.tile, active && styles.tileActive, pressed && styles.pressed]}
+                            className={cn(
+                                'h-[68px] items-center justify-center rounded-md border-2 active:scale-95',
+                                active ? 'border-primary bg-primary/10' : 'border-transparent bg-secondary',
+                            )}
                         >
-                            <Text style={[styles.die, active && styles.dieActive]}>d{sides}</Text>
-                            <Text style={[styles.qty, active && styles.qtyActive]}>{active ? `×${qty}` : ' '}</Text>
+                            <Text className={cn('font-serif-bold text-xl', active && 'text-primary')}>d{sides}</Text>
+                            <Text className={cn('text-xs tabular-nums', active ? 'font-bold text-primary' : 'text-muted-foreground')}>
+                                {active ? `×${qty}` : ' '}
+                            </Text>
                         </Pressable>
                         {active && (
                             <Pressable
@@ -34,9 +40,9 @@ export function DiceSelector({ quantities, onChange }: Props) {
                                 hitSlop={8}
                                 accessibilityRole="button"
                                 accessibilityLabel={`Retirer un d${sides}`}
-                                style={styles.minus}
+                                className="absolute right-0 top-0 h-6 w-6 items-center justify-center rounded-full border border-accent bg-trait"
                             >
-                                <Text style={styles.minusText}>−</Text>
+                                <Text className="text-sm font-bold leading-4 text-primary-foreground">−</Text>
                             </Pressable>
                         )}
                     </View>
@@ -45,29 +51,3 @@ export function DiceSelector({ quantities, onChange }: Props) {
         </View>
     );
 }
-
-const styles = StyleSheet.create({
-    grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
-    slot: { width: '25%', padding: 4 },
-    tile: {
-        height: 68,
-        borderRadius: radius.md,
-        backgroundColor: colors.sunken,
-        borderWidth: 1.5,
-        borderColor: 'transparent',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    tileActive: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
-    pressed: { transform: [{ scale: 0.96 }] },
-    die: { fontSize: 18, fontWeight: '700', color: colors.ink },
-    dieActive: { color: colors.accent },
-    qty: { fontSize: 13, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] },
-    qtyActive: { color: colors.accent, fontWeight: '600' },
-    minus: {
-        position: 'absolute', top: 0, right: 0,
-        width: 22, height: 22, borderRadius: 11,
-        backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center',
-    },
-    minusText: { color: '#fff', fontSize: 14, lineHeight: 16, fontWeight: '700' },
-});
