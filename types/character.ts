@@ -57,6 +57,7 @@ export type Character = {
     id: string;
     name: string;
     niveau: number;
+    origins: { ancestry?: string; heritage?: string; background?: string; class?: string }; // game-data ids
     stats: Record<StatKey, number>;
     perception: Proficiency;
     saves: Record<string, Proficiency>;
@@ -97,6 +98,7 @@ export const newCharacter = (name = "Nouveau personnage"): Character => ({
     id: newId(),
     name,
     niveau: 1,
+    origins: {},
     stats: { FOR: 0, DEX: 0, CON: 0, INT: 0, SAG: 0, CHA: 0 },
     perception: { ...untrained },
     saves: {},

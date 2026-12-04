@@ -35,3 +35,7 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# game data: downloaded sources and generated output (French translations are not ours to redistribute)
+.cache/
+data/generated/

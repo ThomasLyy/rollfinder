@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { Plus, Users, X } from 'lucide-react-native';
+import { ChevronRight, Plus, Users, X } from 'lucide-react-native';
+import { ancestries, backgrounds, classes, findOrigin, maxHp, OriginKind, originTitles } from '../../data';
+import { cn } from '../../lib/utils';
 import { StatsSection } from '../../components/StatsSection';
 import { CheckHeader, CheckRow } from '../../components/CheckRow';
 import { RollHistorySection } from '../../components/RollHistorySection';
@@ -47,6 +49,8 @@ export default function CharacterScreen() {
       }
       overlay={<RollToast entry={lastRoll} />}
     >
+      <OriginsCard />
+
       <Card>
         <CardHeader title="Caractéristiques" />
         <StatsSection
@@ -138,5 +142,56 @@ export default function CharacterScreen() {
 
       <RollHistorySection history={char.history} onClear={() => update(c => ({ ...c, history: [] }))} />
     </Screen>
+  );
+}
+
+const skillLabel = (key: string) => skillList.find(s => s.key === key)?.label ?? key;
+
+function OriginsCard() {
+  const { active: char } = useCharacters();
+  const { origins, stats, niveau } = char;
+  const ancestry = ancestries.find(a => a.id === origins.ancestry);
+  const cls = classes.find(c => c.id === origins.class);
+  const background = backgrounds.find(b => b.id === origins.background);
+  const heritage = findOrigin('heritage', origins.heritage);
+
+  const rows: { kind: OriginKind; name?: string; detail?: string; disabled?: boolean }[] = [
+    { kind: 'ancestry', name: ancestry?.name, detail: ancestry && `PV ${ancestry.hp} · vitesse ${ancestry.speed} pieds` },
+    { kind: 'heritage', name: heritage?.name, disabled: !ancestry },
+    { kind: 'background', name: background?.name,
+      detail: background && [...background.skills.map(skillLabel), ...background.lores].join(', ') },
+    { kind: 'class', name: cls?.name, detail: cls && `PV ${cls.hp} + CON par niveau · carac. clé ${cls.keyAbility.join(' ou ')}` },
+  ];
+
+  return (
+    <Card>
+      <CardHeader
+        title="Origines"
+        right={ancestry && cls ? (
+          <Text className="font-serif-bold text-lg text-primary" accessibilityLabel={`Points de vie maximum ${maxHp(ancestry.hp, cls.hp, stats.CON, niveau)}`}>
+            PV {maxHp(ancestry.hp, cls.hp, stats.CON, niveau)}
+          </Text>
+        ) : undefined}
+      />
+      {rows.map((r, i) => (
+        <Pressable
+          key={r.kind}
+          disabled={r.disabled}
+          onPress={() => router.push({ pathname: '/origin/[kind]', params: { kind: r.kind } })}
+          accessibilityRole="button"
+          accessibilityLabel={`${originTitles[r.kind]} : ${r.name ?? 'à choisir'}`}
+          className={cn('flex-row items-center py-2.5 active:bg-secondary', i > 0 && 'border-t border-border', r.disabled && 'opacity-50')}
+        >
+          <Text className="w-28 text-xs font-bold uppercase tracking-widest text-muted-foreground">{originTitles[r.kind]}</Text>
+          <View className="flex-1">
+            <Text className={cn('font-semibold', !r.name && 'text-muted-foreground')} numberOfLines={1}>
+              {r.name ?? (r.disabled ? "Choisis d'abord l'ascendance" : 'Choisir…')}
+            </Text>
+            {r.detail && <Text className="text-xs text-muted-foreground" numberOfLines={2}>{r.detail}</Text>}
+          </View>
+          <ChevronRight size={18} color={colors.faint} />
+        </Pressable>
+      ))}
+    </Card>
   );
 }
