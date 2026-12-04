@@ -38,7 +38,8 @@ export default function OriginScreen() {
       // A new ancestry invalidates a heritage that belongs to another one.
       if (kind === 'ancestry' && !heritagesFor(e.id).some(h => h.id === origins.heritage)) delete origins.heritage;
       const changed = c.origins[kind] && c.origins[kind] !== e.id;
-      const build = changed && kind !== 'heritage' ? dropFeats(c.build, kind) : c.build;
+      let build = changed ? dropFeats(c.build, kind) : c.build;
+      if (changed && kind === 'ancestry') build = dropFeats(build, 'heritage');
       return { ...c, origins, build };
     });
     router.back();
