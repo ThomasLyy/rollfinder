@@ -36,10 +36,11 @@ interface Props {
     onRoll: () => void;
     rollLabel: string;
     first?: boolean;
+    locked?: boolean; // rank set by the builder
 }
 
 // One check line: name, mastery rank (tap = up, long-press = down), item bonus, and the total, which rolls.
-export function CheckRow({ title, subtitle, value, modifier, onChange, onRoll, rollLabel, first }: Props) {
+export function CheckRow({ title, subtitle, value, modifier, onChange, onRoll, rollLabel, first, locked }: Props) {
     const m = masteryStyle[value.mastery] ?? masteryStyle["inexpérimenté"];
     return (
         <View className={cn('min-h-[52px] flex-row items-center py-1.5', !first && 'border-t border-border')}>
@@ -48,12 +49,13 @@ export function CheckRow({ title, subtitle, value, modifier, onChange, onRoll, r
                 {typeof subtitle === 'string' ? <Text className="text-xs text-muted-foreground">{subtitle}</Text> : subtitle}
             </View>
             <Pressable
+                disabled={locked}
                 onPress={() => onChange({ mastery: cycleMastery(value.mastery, 1) })}
                 onLongPress={() => onChange({ mastery: cycleMastery(value.mastery, -1) })}
                 hitSlop={6}
-                accessibilityRole="button"
+                accessibilityRole={locked ? 'text' : 'button'}
                 accessibilityLabel={`Maîtrise : ${value.mastery}`}
-                accessibilityHint="Appuyer pour augmenter, appui long pour diminuer."
+                accessibilityHint={locked ? 'Définie par la construction.' : 'Appuyer pour augmenter, appui long pour diminuer.'}
                 className={cn('ml-1.5 h-8 w-8 items-center justify-center rounded-sm border active:opacity-70', m.box)}
             >
                 <Text className={cn('font-serif-bold text-base', m.text)}>{m.letter}</Text>

@@ -4,13 +4,16 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { isRemaster, parseFr, toAncestry, toBackground, toClass, toHeritage, type Fr } from './pf2-transform.ts';
+import {
+    FEAT_CATEGORIES, isRemaster, parseFr, toAncestry, toBackground, toClass, toClassFeature, toFeat, toHeritage,
+    type ClassFeatureInfo, type Fr,
+} from './pf2-transform.ts';
 
 const SOURCES = {
     en: { url: 'https://github.com/foundryvtt/pf2e', ref: 'pf2e-8.7.2', dir: '.cache/pf2e', packs: 'packs/pf2e' },
     fr: { url: 'https://gitlab.com/pathfinder-fr/foundryvtt-pathfinder2-fr.git', ref: 'a4154da3e35f3fc6727c4eb1b91fb62f4710c9e5', dir: '.cache/pf2-fr', packs: 'data' },
 };
-const PACKS = ['ancestries', 'heritages', 'backgrounds', 'classes'];
+const PACKS = ['ancestries', 'heritages', 'backgrounds', 'classes', 'class-features', 'feats'];
 const OUT = 'data/generated';
 
 const git = (...args: string[]) => execFileSync('git', args, { stdio: 'inherit' });
@@ -25,16 +28,20 @@ function fetchSource({ url, ref, dir, packs }: (typeof SOURCES)['en']) {
 const walk = (dir: string): string[] =>
     readdirSync(dir).flatMap(f => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
 
-function readPack(pack: string) {
+function readPack(pack: string, remasterOnly = true) {
     const enDir = join(SOURCES.en.dir, SOURCES.en.packs, pack);
     const frDir = join(SOURCES.fr.dir, SOURCES.fr.packs, pack);
     const docs = walk(enDir)
         .filter(f => f.endsWith('.json') && !basename(f).startsWith('_'))
         .map(f => ({ slug: basename(f, '.json'), doc: JSON.parse(readFileSync(f, 'utf8')) }))
-        .filter(({ doc }) => isRemaster(doc));
+        .filter(({ doc }) => !remasterOnly || isRemaster(doc));
+    // French files are "<id>.htm" or "<prefix>-<id>.htm" (class features); index them by the trailing id.
+    const frFiles = new Map(existsSync(frDir)
+        ? readdirSync(frDir).flatMap(f => { const m = /([A-Za-z0-9]{16})\.htm$/.exec(f); return m ? [[m[1], join(frDir, f)] as const] : []; })
+        : []);
     const fr = (id: string): Fr | undefined => {
-        const f = join(frDir, `${id}.htm`);
-        return existsSync(f) ? parseFr(readFileSync(f, 'utf8')) : undefined;
+        const f = frFiles.get(id);
+        return f ? parseFr(readFileSync(f, 'utf8')) : undefined;
     };
     return docs.map(d => ({ ...d, fr: fr(d.doc._id) }));
 }
@@ -44,11 +51,20 @@ const byName = <T extends { name: string }>(list: T[]) => list.sort((a, b) => a.
 fetchSource(SOURCES.en);
 fetchSource(SOURCES.fr);
 
+// Class features are only looked up (by id or English name), never listed; remaster wins on a name clash.
+const features = new Map<string, ClassFeatureInfo>();
+for (const { doc, fr } of readPack('class-features', false).sort((a, b) => Number(isRemaster(a.doc)) - Number(isRemaster(b.doc)))) {
+    const info = toClassFeature(doc, fr);
+    features.set(doc._id, info);
+    features.set(doc.name, info);
+}
+
 const out = {
     ancestries: byName(readPack('ancestries').map(d => toAncestry(d.doc, d.slug, d.fr))),
-    heritages: byName(readPack('heritages').map(d => toHeritage(d.doc, d.fr))),
+    heritages: byName(readPack('heritages').map(d => toHeritage(d.doc, d.slug, d.fr))),
     backgrounds: byName(readPack('backgrounds').map(d => toBackground(d.doc, d.fr))),
-    classes: byName(readPack('classes').map(d => toClass(d.doc, d.fr))),
+    classes: byName(readPack('classes').map(d => toClass(d.doc, d.slug, d.fr, ref => features.get(ref)))),
+    feats: byName(readPack('feats').filter(d => (FEAT_CATEGORIES as readonly string[]).includes(d.doc.system.category)).map(d => toFeat(d.doc, d.fr))),
 };
 
 mkdirSync(OUT, { recursive: true });

@@ -10,6 +10,7 @@ import { Segmented } from '../../components/ui/segmented';
 import { Trait } from '../../components/ui/badge';
 import { Text } from '../../components/ui/text';
 import { useCharacters } from '../../hooks/useCharacters';
+import { useSheet } from '../../hooks/useSheet';
 import { newWeapon, Weapon } from '../../types/character';
 import { checkModifier, damageText, formatMod, mapPenalty, rollDice, rollDie, weaponDamage } from '../../utils/rules';
 import { colors } from '../../constants/theme';
@@ -21,7 +22,8 @@ const attackOptions = [
 ] as const;
 
 export default function CombatScreen() {
-  const { active: char, update, roll, lastRoll } = useCharacters();
+  const { update, roll, lastRoll } = useCharacters();
+  const char = useSheet(); // builder-derived ability scores when built
   const [attackNo, setAttackNo] = useState<1 | 2 | 3>(1);
 
   const addWeapon = () => {
