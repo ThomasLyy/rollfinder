@@ -25,7 +25,7 @@ export default function BoostsScreen() {
   const slots = boostSlots(source, o, char.build);
   const chosen = chosenBoosts(char.build, source, o);
   const level = Number(source) || 1;
-  const levelUp = level >= 5;
+  const levelUp = level > 1;
   // Modifiers before this source's boosts, to flag partial boosts.
   const before = abilityMods({ ...char.build, boosts: { ...char.build.boosts, [source]: [] } }, o, level).mods;
   const after = abilityMods(char.build, o, level).mods;
@@ -42,7 +42,9 @@ export default function BoostsScreen() {
       <ScrollView contentContainerClassName="w-full max-w-[520px] self-center p-3 pb-10">
         <ModalHeader kicker={levelUp ? `Niveau ${level}` : 'Niveau 1'} title={titles[source] ?? 'Primes de caractéristique'}>
           <Text className="mt-2 text-sm text-muted-foreground">
-            Chaque prime ajoute +1 à une caractéristique, jamais deux fois la même ici.
+            {char.build.variants?.gradualBoosts && levelUp
+              ? 'Primes graduelles : une caractéristique par niveau, jamais deux fois la même dans un groupe de quatre niveaux.'
+              : 'Chaque prime ajoute +1 à une caractéristique, jamais deux fois la même ici.'}
             {levelUp ? ' À +4 ou plus, une prime est partielle : il en faut deux pour gagner +1.' : ''}
           </Text>
         </ModalHeader>

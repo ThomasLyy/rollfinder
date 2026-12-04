@@ -1,6 +1,6 @@
 import { expect, test } from '@jest/globals';
 import {
-    abilityMods, armorClass, builtCharacter, checkPrereqs, chosenBoosts, classRanks, dropFeats, FeatEffects, featSlots, featsForSlot,
+    abilityMods, armorClass, boostSlots, builtCharacter, checkPrereqs, chosenBoosts, classRanks, dropFeats, FeatEffects, featSlots, featsForSlot,
     GameData, intIncreasedAt, Origins, parseSlot, PrereqContext, skillRanks, splitPrereq, weaponSpecialization,
 } from './build';
 import { Build, newCharacter, newWeapon } from '../types/character';
@@ -168,6 +168,19 @@ test('heritage: its own choices, bonus feat and granted feats; dropped on change
     expect(featSlots(oo, 1, b, fx).map(s => s.key).slice(0, 3)).toEqual(['heritage', 'general-1-heritage', 'heritage-0']);
     expect(skillRanks(b, oo, 5, fx).nature).toBe(2);
     expect(dropFeats(b, 'heritage')).toMatchObject({ feats: {}, choices: {} });
+});
+
+test('variant rules: free archetype, ancestry paragon, gradual boosts', () => {
+    const v = build({ variants: { freeArchetype: true, ancestryParagon: true } });
+    expect(featSlots(o, 3, v, {}).map(s => s.key)).toEqual(['ancestry-1', 'ancestry-p1', 'class-1', 'class-2', 'archetype-2', 'skill-2', 'ancestry-p3', 'general-3']);
+    const arch = featSlots(o, 2, v, {}).find(s => s.key === 'archetype-2')!;
+    const feats = [feat({ id: 'own', category: 'class', traits: ['fighter'] }), feat({ id: 'ded', category: 'class', level: 2, traits: ['archetype'] })];
+    expect(featsForSlot(arch, o, feats).map(f => f.id)).toEqual(['ded']);
+    const g = build({ variants: { gradualBoosts: true }, boosts: { 2: ['FOR'], 3: ['FOR'], 4: ['DEX'] } });
+    expect(chosenBoosts(g, '3', o)).toEqual([null]); // FOR already boosted in this group
+    expect(boostSlots('4', o, g)[0]).not.toContain('FOR');
+    expect(chosenBoosts(build({ variants: { gradualBoosts: true }, boosts: { 2: ['FOR'], 7: ['FOR'] } }), '7', o)).toEqual(['FOR']); // new group
+    expect(abilityMods(g, o, 4).mods).toMatchObject({ FOR: 1, DEX: 2 });
 });
 
 test('class DC and weapon specialization', () => {

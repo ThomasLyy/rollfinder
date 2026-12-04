@@ -63,6 +63,7 @@ export type Build = {
     feats: Record<string, string>;
     choices: Record<string, string>;             // '<slot>#<effect index>' -> picked target or Lore name
     altAncestry?: boolean;                       // two free ancestry boosts instead of the listed ones (no flaw)
+    variants?: { freeArchetype?: boolean; ancestryParagon?: boolean; gradualBoosts?: boolean }; // optional GM rules
 };
 
 export const weaponCategories = ['simple', 'martial', 'advanced', 'unarmed'] as const;

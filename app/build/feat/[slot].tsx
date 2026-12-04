@@ -11,7 +11,7 @@ import { Text } from '../../../components/ui/text';
 import { Feat, featFrName, gameData, traitLabel, useFeats } from '../../../data';
 import { useCharacters } from '../../../hooks/useCharacters';
 import { useOrigins } from '../../../hooks/useSheet';
-import { checkPrereqs, featsForSlot, featSlots, featTitle, findSlot, parseSlot, slotFeat, prereqContext, PrereqCheck, prereqStatus } from '../../../utils/build';
+import { checkPrereqs, featsForSlot, featSlots, findSlot, parseSlot, slotFeat, slotTitle, prereqContext, PrereqCheck, prereqStatus } from '../../../utils/build';
 import { cn } from '../../../lib/utils';
 import { colors } from '../../../constants/theme';
 
@@ -63,7 +63,7 @@ export default function FeatScreen() {
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <View className="w-full max-w-[520px] self-center px-3 pt-3">
-        <ModalHeader kicker={slot.parent ? `Niveau ${slot.at} · don bonus de niveau ${slot.level}` : `Niveau ${slot.at}`} title={featTitle[slot.category]} />
+        <ModalHeader kicker={slot.parent ? `Niveau ${slot.at} · don bonus de niveau ${slot.level}` : `Niveau ${slot.at}`} title={slotTitle(slot)} />
         <Input value={query} onChangeText={setQuery} placeholder={`Rechercher parmi ${options.length} dons`}
           accessibilityLabel="Rechercher un don" className="mb-3" autoCorrect={false} />
       </View>
