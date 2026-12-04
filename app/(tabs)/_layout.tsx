@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Dices, Hammer, ScrollText, Swords } from 'lucide-react-native';
+import { Dices, Hammer, ScrollText, Sparkles, Swords } from 'lucide-react-native';
 import { colors } from '../../constants/theme';
 
 export default function TabsLayout() {
@@ -25,6 +25,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="combat"
         options={{ title: "Combat", tabBarIcon: ({ color, size }) => <Swords color={color} size={size} /> }}
+      />
+      <Tabs.Screen
+        name="spells"
+        options={{ title: "Sorts", tabBarIcon: ({ color, size }) => <Sparkles color={color} size={size} /> }}
       />
       <Tabs.Screen
         name="build"

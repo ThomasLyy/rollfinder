@@ -1,0 +1,89 @@
+// Spellcasting rules: slots, cantrip and focus heightening, spell damage by rank.
+import type { Spell } from '../scripts/pf2-transform';
+
+export const TRADITIONS = [
+    { value: 'arcane', label: 'Arcanique' }, { value: 'divine', label: 'Divine' },
+    { value: 'occult', label: 'Occulte' }, { value: 'primal', label: 'Primordiale' },
+] as const;
+// Classes whose tradition is fixed; the others (sorcerer, witch, summoner…) choose it.
+export const CLASS_TRADITION: Record<string, string> = {
+    bard: 'occult', cleric: 'divine', druid: 'primal', oracle: 'divine', wizard: 'arcane', psychic: 'occult', magus: 'arcane', animist: 'divine',
+};
+
+// Full casters: each spell rank comes at an odd level with `first` slots, then `full` slots from the next level.
+// shortcut: other casters (psychic, magus, summoner, animist…) have no table; their slots are set by hand.
+const SLOT_PATTERN: Record<string, [number, number]> = {
+    bard: [2, 3], cleric: [2, 3], druid: [2, 3], oracle: [2, 3], witch: [2, 3], wizard: [2, 3], sorcerer: [3, 4],
+};
+
+const SAVE_FR: Record<string, string> = { fortitude: 'Vigueur', reflex: 'Réflexes', will: 'Volonté' };
+const ACTIONS_FR: Record<string, string> = {
+    '1': '1 action', '2': '2 actions', '3': '3 actions', reaction: 'réaction', free: 'action gratuite', '1 to 3': '1 à 3 actions', '1 or 2': '1 ou 2 actions',
+};
+export const actionText = (a: string) => ACTIONS_FR[a] ?? a;
+export const defenseText = (d: string) =>
+    d === 'attack' ? "jet d'attaque" : d.replace('basique ', 'basique de ').replace(/fortitude|reflex|will/, m => SAVE_FR[m]);
+
+// Highest spell rank at a level; cantrips and focus spells are cast at this rank.
+export const topRank = (level: number) => Math.min(10, Math.ceil(level / 2));
+
+export function defaultSlots(classSlug: string | undefined, level: number): Record<number, number> {
+    const p = SLOT_PATTERN[classSlug ?? ''];
+    const slots: Record<number, number> = {};
+    if (!p) return slots;
+    for (let r = 1; r <= 9; r++) {
+        if (level >= 2 * r) slots[r] = p[1];
+        else if (level >= 2 * r - 1) slots[r] = p[0];
+    }
+    if (level >= 19) slots[10] = 1; // the level-19 class feature (Magnum Opus, Archwizard's Spellcraft…)
+    return slots;
+}
+
+export const castRank = (spell: Spell, entryRank: number, level: number) =>
+    spell.cantrip || spell.focus ? topRank(level) : Math.max(spell.rank, entryRank);
+
+type Dice = { count: number; die: number }[];
+// "2d6+3" -> dice and modifier; null when the formula is not plain dice arithmetic.
+export function parseFormula(f: string): { dice: Dice; mod: number } | null {
+    const s = f.replace(/\s/g, '');
+    if (!/^[+-]?(\d+d\d+|\d+)([+-](\d+d\d+|\d+))*$/.test(s)) return null;
+    const dice: Dice = [];
+    let mod = 0;
+    for (const [, sign, count, die, flat] of s.matchAll(/([+-]?)(?:(\d+)d(\d+)|(\d+))/g)) {
+        const k = sign === '-' ? -1 : 1;
+        if (flat) mod += k * Number(flat);
+        else {
+            const d = dice.find(x => x.die === Number(die));
+            if (d) d.count += k * Number(count); else dice.push({ count: k * Number(count), die: Number(die) });
+        }
+    }
+    return { dice: dice.filter(d => d.count > 0), mod };
+}
+
+export const formatDice = ({ dice, mod }: { dice: Dice; mod: number }) =>
+    [...dice.map(d => `${d.count}d${d.die}`), ...(mod ? [String(Math.abs(mod))] : [])].join(mod < 0 ? ' − ' : ' + ') || '0';
+
+// Damage of a spell cast at `rank`, heightening applied; parts that are not plain dice are dropped.
+export function spellDamage(spell: Spell, rank: number): { dice: Dice; mod: number; type: string; applyMod: boolean }[] {
+    const base = spell.cantrip ? 1 : spell.rank;
+    const h = spell.heighten;
+    let fixed: Record<string, string> | undefined;
+    if (h && 'fixed' in h && h.fixed)
+        fixed = Object.entries(h.fixed).filter(([r]) => Number(r) <= rank).sort(([a], [b]) => Number(b) - Number(a))[0]?.[1];
+    return spell.damage.flatMap((d, i) => {
+        const parsed = parseFormula(fixed?.[i] ?? d.formula);
+        if (!parsed) return [];
+        if (h && 'interval' in h && h.interval && h.damage[i]) {
+            const step = parseFormula(h.damage[i]);
+            const times = Math.floor((rank - base) / h.interval);
+            if (step && times > 0) {
+                for (const s of step.dice) {
+                    const x = parsed.dice.find(p => p.die === s.die);
+                    if (x) x.count += s.count * times; else parsed.dice.push({ count: s.count * times, die: s.die });
+                }
+                parsed.mod += step.mod * times;
+            }
+        }
+        return [{ ...parsed, type: d.type, applyMod: d.applyMod }];
+    });
+}

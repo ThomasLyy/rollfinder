@@ -94,10 +94,20 @@ export type Character = {
     weapons: Weapon[];
     shield: Shield | null;
     play: PlayState;
+    spellcasting: Spellcasting;
     history: RollEntry[];
 };
 
-export type Shield = { name?: string; bonus: number; hardness: number; maxHp: number; damage: number };
+// stat and mastery are set by hand until the builder knows the class. slots: per-rank counts set by hand
+// (else the class table); used: slots spent since the last rest.
+export type Spellcasting = {
+    tradition: string; stat: StatKey; mastery: MasteryRank;
+    spells: { id: string; rank: number }[];
+    slots: Record<string, number>; used: Record<string, number>;
+    focus: { max: number; used: number };
+};
+
+export type Shield ={ name?: string; bonus: number; hardness: number; maxHp: number; damage: number };
 // What changes during play. HP are stored as damage taken so a new max HP keeps the wounds.
 export type PlayState = { damage: number; temp: number; conditions: Record<string, number>; maxHp: number /* when not built */ };
 
@@ -143,6 +153,7 @@ export const newCharacter = (name = "Nouveau personnage"): Character => ({
     weapons: [],
     shield: null,
     play: { damage: 0, temp: 0, conditions: {}, maxHp: 10 },
+    spellcasting: { tradition: '', stat: 'INT', mastery: 'inexpérimenté', spells: [], slots: {}, used: {}, focus: { max: 0, used: 0 } },
     history: [],
 });
 
