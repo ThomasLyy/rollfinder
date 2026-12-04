@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
+import { router } from 'expo-router';
 import { Card, CardHeader } from './ui/card';
 import { Button } from './ui/button';
 import { Chip } from './ui/chip';
@@ -74,9 +75,10 @@ export function PlayCard() {
 
       <Text className="mb-2 mt-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">Bouclier</Text>
       {!shield ? (
-        <Button variant="outline" onPress={() => setShield({ bonus: 2, hardness: 3, maxHp: 12, damage: 0 })}><Text>Ajouter un bouclier</Text></Button>
+        <Button variant="outline" onPress={() => router.push({ pathname: '/equipment', params: { kind: 'shield' } })}><Text>Ajouter un bouclier</Text></Button>
       ) : (
         <View className="gap-2">
+          {shield.name && <Text className="font-semibold">{shield.name}</Text>}
           {([['bonus', 'Bonus à la CA'], ['hardness', 'Solidité'], ['maxHp', 'PV maximum']] as const).map(([k, label]) => (
             <View key={k} className="flex-row items-center justify-between">
               <Text className="text-sm">{label}</Text>

@@ -72,6 +72,7 @@ export const armorCategories = ['unarmored', 'light', 'medium', 'heavy'] as cons
 export type ArmorCategory = (typeof armorCategories)[number];
 
 export type Armor = {
+    name?: string;
     category: ArmorCategory;
     itemBonus: number;        // armor AC bonus + potency rune
     dexCap: number | null;    // null = no cap
@@ -96,7 +97,7 @@ export type Character = {
     history: RollEntry[];
 };
 
-export type Shield = { bonus: number; hardness: number; maxHp: number; damage: number };
+export type Shield = { name?: string; bonus: number; hardness: number; maxHp: number; damage: number };
 // What changes during play. HP are stored as damage taken so a new max HP keeps the wounds.
 export type PlayState = { damage: number; temp: number; conditions: Record<string, number>; maxHp: number /* when not built */ };
 

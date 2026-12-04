@@ -153,7 +153,63 @@ export function toBackground(doc: any, fr?: Fr, feats: (ref: string) => string |
     };
 }
 
-// ---- Feat effects: the subset of Foundry rule elements the app can apply ----------------------
+// ---- Equipment: mundane weapons, armor and shields -------------------------------------------
+
+const DAMAGE_TYPE: Record<string, string> = { bludgeoning: 'contondant', piercing: 'perforant', slashing: 'tranchant' };
+const COINS: [string, string][] = [['pp', 'pp'], ['gp', 'po'], ['sp', 'pa'], ['cp', 'pc']];
+const priceText = (p: Record<string, number> = {}) => COINS.filter(([k]) => p[k]).map(([k, fr]) => `${p[k]} ${fr}`).join(' ') || '—';
+
+const item = (doc: any, fr?: Fr) => {
+    const s = doc.system;
+    return {
+        id: doc._id as string, name: fr?.name || (doc.name as string), nameEn: doc.name as string,
+        level: (s.level?.value ?? 0) as number, rarity: (s.traits?.rarity ?? 'common') as string,
+        price: priceText(s.price?.value), bulk: (s.bulk?.value ?? 0) as number,
+        traits: (s.traits?.value ?? []) as string[],
+    };
+};
+// Only base gear is listed: not specific magic items (they name a base item other than themselves, or are
+// high level), not bombs.
+export const isMundane = (doc: any, slug: string) => {
+    const s = doc.system;
+    return (s.level?.value ?? 0) <= 2 && (!s.baseItem || s.baseItem === slug) && s.group !== 'bomb'
+        && !(s.traits?.value ?? []).some((t: string) => t === 'magical' || t === 'precious');
+};
+
+export function toWeapon(doc: any, fr?: Fr) {
+    const s = doc.system;
+    const base = item(doc, fr);
+    const dieTrait = (t: string) => Number(base.traits.find(x => x.startsWith(`${t}-d`))?.slice(t.length + 2)) || 0;
+    const ranged = !!s.range;
+    return {
+        ...base,
+        category: s.category as string, group: (s.group ?? '') as string, range: (s.range ?? 0) as number,
+        die: Number(String(s.damage?.die ?? 'd4').slice(1)), damageType: DAMAGE_TYPE[s.damage?.damageType] ?? '',
+        stat: (ranged || base.traits.includes('finesse') ? 'DEX' : 'FOR') as 'FOR' | 'DEX',
+        damageStat: (base.traits.includes('propulsive') ? 'demi' : ranged && !base.traits.some(t => t.startsWith('thrown')) ? 'aucune' : 'FOR') as 'FOR' | 'demi' | 'aucune',
+        agile: base.traits.includes('agile'), forceful: base.traits.includes('forceful'), backstabber: base.traits.includes('backstabber'),
+        twoHand: dieTrait('two-hand'), deadly: dieTrait('deadly'), fatal: dieTrait('fatal'),
+    };
+}
+
+export function toArmor(doc: any, fr?: Fr) {
+    const s = doc.system;
+    return {
+        ...item(doc, fr), category: s.category as string, acBonus: (s.acBonus ?? 0) as number, dexCap: (s.dexCap ?? null) as number | null,
+        strength: (s.strength ?? null) as number | null, checkPenalty: (s.checkPenalty ?? 0) as number, speedPenalty: (s.speedPenalty ?? 0) as number,
+    };
+}
+
+export function toShield(doc: any, fr?: Fr) {
+    const s = doc.system;
+    return { ...item(doc, fr), acBonus: (s.acBonus ?? 0) as number, hardness: (s.hardness ?? 0) as number, hp: (s.hp?.max ?? 0) as number };
+}
+
+export type WeaponItem = ReturnType<typeof toWeapon>;
+export type ArmorItem = ReturnType<typeof toArmor>;
+export type ShieldItem = ReturnType<typeof toShield>;
+
+// ---- Feat effects:the subset of Foundry rule elements the app can apply ----------------------
 
 // Rank value by character level: [[minLevel, rank], …], highest minLevel first.
 export type RankSteps = [number, number][];

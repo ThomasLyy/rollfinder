@@ -1,5 +1,5 @@
 import { expect, test } from '@jest/globals';
-import { featEffects, htmlToText, parseFr, parseRankValue, toAncestry, toBackground } from './pf2-transform';
+import { featEffects, htmlToText, parseFr, parseRankValue, toAncestry, toBackground, toWeapon } from './pf2-transform';
 
 test('parseRankValue reads numbers and nested level ternaries', () => {
     expect(parseRankValue(2)).toEqual([[0, 2]]);
@@ -44,6 +44,13 @@ const doc = (system: object) => ({ _id: 'x', name: 'Human', system: { publicatio
 test('ancestry boosts use app ability keys and fall back to English text', () => {
     const a = toAncestry(doc({ hp: 8, boosts: { 0: { value: ['str', 'cha'] }, 1: { value: [] } }, flaws: { 0: { value: ['int'] } }, description: { value: '<p>Hi</p>' } }), 'human');
     expect(a).toMatchObject({ name: 'Human', hp: 8, boosts: [['FOR', 'CHA']], flaws: ['INT'], description: 'Hi' });
+});
+
+test('weapons: dice traits, ranged and propulsive damage, French price', () => {
+    const w = toWeapon(doc({ category: 'martial', range: 100, damage: { die: 'd8', damageType: 'piercing' }, price: { value: { gp: 6 } },
+        traits: { value: ['deadly-d10', 'propulsive', 'two-hand-d12'] } }));
+    expect(w).toMatchObject({ die: 8, damageType: 'perforant', stat: 'DEX', damageStat: 'demi', deadly: 10, twoHand: 12, fatal: 0, price: '6 po' });
+    expect(toWeapon(doc({ damage: { die: 'd6', damageType: 'slashing' }, traits: { value: ['agile', 'finesse'] } }))).toMatchObject({ stat: 'DEX', damageStat: 'FOR', agile: true });
 });
 
 test('background skills map to app skill keys, French text wins', () => {

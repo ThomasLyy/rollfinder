@@ -8,6 +8,11 @@ import backgroundsJson from './generated/backgrounds.json';
 import classesJson from './generated/classes.json';
 import effectsJson from './generated/feat-effects.json';
 import traitsJson from './generated/traits.json';
+import equipmentJson from './generated/equipment.json';
+import type { ArmorItem, ShieldItem, WeaponItem } from '../scripts/pf2-transform';
+
+export type { ArmorItem, ShieldItem, WeaponItem };
+export const equipment = equipmentJson as unknown as { weapons: WeaponItem[]; armors: ArmorItem[]; shields: ShieldItem[] };
 
 export type { Ancestry, Background, Feat, Heritage, PfClass };
 
