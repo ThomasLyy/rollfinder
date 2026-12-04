@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/rollfinder.png",
     "scheme": "rollfinder",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/images/rollfinder_splash.png",

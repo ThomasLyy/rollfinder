@@ -1,184 +1,68 @@
 import React from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { RollEntry } from '../types/dice';
+import { formatFormula, naturalResult } from '../utils/rules';
+import { Card } from './ui/Card';
+import { colors } from '../constants/theme';
 
-interface HistoryEntry {
-    timestamp: number; // ms since epoch
-    total: number;
-    rolls: { value: number; sides: number }[];
-    modifier: number;
-    formula?: string;
-    label?: string;
-}
+const formatTime = (ts: number) =>
+    new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 interface Props {
-    history: HistoryEntry[];
+    history: RollEntry[];
     onClear: () => void;
 }
 
-const formatTime = (ts: number) => {
-    const d = new Date(ts);
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-};
-
-const RollHistorySection: React.FC<Props> = ({ history, onClear }) => {
-    if (!history.length) {
-        return (
-        <View style={styles.empty}>
-            <Text style={styles.emptyText}>Aucun lancer enregistré.</Text>
-        </View>
-        );
-    }
-
+export function RollHistorySection({ history, onClear }: Props) {
     return (
-        <View style={styles.root}>
-        <View style={styles.headerRow}>
-            <Text style={styles.title}>Historique des lancers</Text>
-            <TouchableOpacity onPress={onClear}>
-            <Text style={styles.clearBtn}>Vider</Text>
-            </TouchableOpacity>
-        </View>
-        <FlatList
-            data={history}
-            keyExtractor={(_, i) => String(i)}
-            renderItem={({ item }) => <HistoryEntryDisplay entry={item} />}
-            style={{ width: '100%', marginTop: 10 }}
-            scrollEnabled={false} // tout s'affiche, c'est la ScrollView parent qui scrolle
-        />
-        </View>
+        <Card
+            title="Historique"
+            right={history.length > 0 && (
+                <Pressable onPress={onClear} hitSlop={10} accessibilityRole="button" accessibilityLabel="Vider l'historique">
+                    <Text style={styles.clear}>Vider</Text>
+                </Pressable>
+            )}
+        >
+            {history.length === 0 ? (
+                <Text style={styles.empty}>Aucun lancer pour l'instant.</Text>
+            ) : (
+                history.map((entry, i) => {
+                    const nat = naturalResult(entry.rolls);
+                    const values = entry.rolls.map(r => r.value).join(' · ');
+                    return (
+                        <View key={entry.id} style={[styles.row, i > 0 && styles.divider]}>
+                            <View style={styles.main}>
+                                <Text style={styles.title} numberOfLines={1}>
+                                    {entry.label ?? formatFormula(entry.rolls, entry.modifier)}
+                                </Text>
+                                <Text style={styles.detail} numberOfLines={1}>
+                                    {formatTime(entry.timestamp)}
+                                    {entry.label ? `  ·  ${formatFormula(entry.rolls, entry.modifier)}` : ''}
+                                    {`  ·  [${values}]`}
+                                </Text>
+                            </View>
+                            <Text style={[
+                                styles.total,
+                                nat === 'crit' && { color: colors.crit },
+                                nat === 'fumble' && { color: colors.fumble },
+                            ]}>
+                                {entry.total}
+                            </Text>
+                        </View>
+                    );
+                })
+            )}
+        </Card>
     );
-};
-
-const HistoryEntryDisplay = ({ entry }: { entry: HistoryEntry }) => {
-    // Groupe les résultats par type de dé
-    const rollsByDie: Record<number, number[]> = {};
-    entry.rolls.forEach(r => {
-        if (!rollsByDie[r.sides]) rollsByDie[r.sides] = [];
-        rollsByDie[r.sides].push(r.value);
-    });
-
-    const dicePart = Object.entries(rollsByDie)
-        .sort((a, b) => Number(a[0]) - Number(b[0]))
-        .map(([sides, arr]) => `${arr.length}d${sides}`)
-        .join(' + ');
-
-    const modif = entry.modifier ?? 0;
-    const formula = dicePart + (modif ? (modif > 0 ? ` + ${modif}` : ` - ${-modif}`) : '');
-
-    return (
-        <View style={styles.entryBox}>
-        <View style={styles.entryHeader}>
-            <Text style={styles.entryTime}>{formatTime(entry.timestamp)}</Text>
-            {entry.label && <Text style={styles.entryLabel}>{entry.label}</Text>}
-            <Text style={styles.entryTotal}>Total : {entry.total}</Text>
-        </View>
-        <Text style={styles.entryFormula}>{formula}</Text>
-        {Object.entries(rollsByDie).sort((a, b) => Number(a[0]) - Number(b[0])).map(([sides, values]) => (
-            <Text key={sides} style={styles.entryDecomp}>
-            d{sides} : [<Text style={styles.entryDiceVals}>{values.join(', ')}</Text>]
-            </Text>
-        ))}
-        {modif !== 0 && (
-        <Text style={styles.entryModif}>
-            Modificateur : <Text style={styles.entryModifVal}>{modif > 0 ? `+${modif}` : modif}</Text>
-        </Text>
-        )}
-        </View>
-    );
-};
+}
 
 const styles = StyleSheet.create({
-    root: {
-        width: '100%',
-    },
-    headerRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 4,
-        paddingHorizontal: 4,
-    },
-    title: {
-        fontSize: 15,
-        fontWeight: '700',
-        color: '#1e293b',
-    },
-    clearBtn: {
-        color: '#e11d48',
-        fontWeight: '700',
-        fontSize: 13,
-        padding: 3,
-    },
-    entryBox: {
-        borderRadius: 10,
-        backgroundColor: '#f1f5f9',
-        padding: 10,
-        marginBottom: 8,
-        marginTop: 0,
-        shadowColor: "#334155",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 2,
-        elevation: 1,
-    },
-    entryHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: 2,
-    },
-    entryTime: {
-        color: '#64748b',
-        fontSize: 12,
-        fontWeight: '500',
-        marginRight: 6,
-    },
-    entryLabel: {
-        color: '#0891b2',
-        fontSize: 13,
-        fontWeight: '700',
-        marginRight: 6,
-    },
-    entryTotal: {
-        color: '#2563eb',
-        fontWeight: '800',
-        fontSize: 13,
-        marginLeft: 'auto',
-    },
-    entryFormula: {
-        fontSize: 14,
-        color: '#334155',
-        fontStyle: 'italic',
-        textAlign: 'center',
-        marginVertical: 1,
-    },
-    entryDecomp: {
-        fontSize: 13,
-        color: '#475569',
-        textAlign: 'center',
-        fontVariant: ['tabular-nums'],
-    },
-    entryDiceVals: {
-        color: '#64748b',
-        fontWeight: '500',
-    },
-    entryModif: {
-        color: '#e11d48',
-        fontSize: 13,
-        textAlign: 'center',
-        marginTop: 0,
-    },
-    entryModifVal: {
-        color: '#e11d48',
-        fontWeight: '700',
-    },
-    empty: {
-        alignItems: 'center',
-        paddingVertical: 10,
-    },
-    emptyText: {
-        color: '#94a3b8',
-        fontStyle: 'italic',
-    },
+    clear: { color: colors.accent, fontWeight: '600', fontSize: 14 },
+    empty: { color: colors.faint, fontSize: 14, paddingVertical: 8 },
+    row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
+    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+    main: { flex: 1, marginRight: 12 },
+    title: { fontSize: 15, fontWeight: '600', color: colors.ink },
+    detail: { fontSize: 12, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] },
+    total: { fontSize: 22, fontWeight: '700', color: colors.ink, fontVariant: ['tabular-nums'], minWidth: 36, textAlign: 'right' },
 });
-
-export default RollHistorySection;
