@@ -27,15 +27,29 @@
       "expo-router",
       "expo-font",
       "expo-asset",
-      ["expo-splash-screen", {
-        "image": "./assets/images/rollfinder_splash.png",
-        "resizeMode": "contain",
-        "backgroundColor": "#ffffff"
-      }],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/rollfinder_splash.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
+        }
+      ],
       "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "88540caa-74ab-46c8-ac0d-91864b766f15"
+      }
+    },
+    "owner": "lydotwav"
   }
 }
