@@ -8,7 +8,7 @@ import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { Trait } from '../../../components/ui/badge';
 import { Text } from '../../../components/ui/text';
-import { Feat, featFrName, feats } from '../../../data';
+import { Feat, featFrName, gameData, getFeats, traitLabel } from '../../../data';
 import { useCharacters } from '../../../hooks/useCharacters';
 import { useOrigins } from '../../../hooks/useSheet';
 import { checkPrereqs, featsForSlot, parseSlot, prereqContext, PrereqCheck, prereqStatus } from '../../../utils/build';
@@ -29,16 +29,19 @@ export default function FeatScreen() {
   const [open, setOpen] = useState<string | null>(null);
   const selected = char.build.feats[key];
 
-  const ctx = useMemo(() => prereqContext(char, o, feats, slot.level), [char, o, slot.level]);
+  const feats = getFeats();
+  const ctx = useMemo(() => prereqContext(char, o, feats, gameData.effects, slot), [char, o, key]);
   const options = useMemo(() => {
-    const takenElsewhere = new Set(Object.entries(char.build.feats).filter(([k]) => k !== key).map(([, id]) => id));
+    // A feat can be taken again only up to its own limit (Skill Training, Additional Lore…).
+    const counts = new Map<string, number>();
+    Object.entries(char.build.feats).filter(([k]) => k !== key).forEach(([, id]) => counts.set(id, (counts.get(id) ?? 0) + 1));
     const order = { met: 0, unknown: 1, unmet: 2 };
     // Feats you qualify for first, then the newest (highest level) ones.
     return featsForSlot(slot, o, feats)
-      .filter(f => !takenElsewhere.has(f.id))
+      .filter(f => (counts.get(f.id) ?? 0) < f.maxTakable)
       .map(feat => ({ feat, checks: checkPrereqs(feat, ctx, featFrName) }))
       .sort((a, b) => order[prereqStatus(a.checks)] - order[prereqStatus(b.checks)] || b.feat.level - a.feat.level);
-  }, [char.build.feats, key, o, ctx, slot.category, slot.level]);
+  }, [char.build.feats, key, o, ctx]);
   const list = useMemo(() => {
     const q = fold(query.trim());
     return q ? options.filter(({ feat: f }) => fold(f.name).includes(q) || fold(f.nameEn).includes(q)) : options;
@@ -48,7 +51,9 @@ export default function FeatScreen() {
     update(c => {
       const next = { ...c.build.feats };
       if (id) next[key] = id; else delete next[key];
-      return { ...c, build: { ...c.build, feats: next } };
+      // Choices made for the previous feat in this slot no longer apply.
+      const choices = Object.fromEntries(Object.entries(c.build.choices).filter(([k]) => !k.startsWith(`${key}#`)));
+      return { ...c, build: { ...c.build, feats: next, choices } };
     });
     router.back();
   };
@@ -56,7 +61,7 @@ export default function FeatScreen() {
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <View className="w-full max-w-[520px] self-center px-3 pt-3">
-        <ModalHeader kicker={`Niveau ${slot.level}`} title={titles[slot.category]} />
+        <ModalHeader kicker={slot.parent ? `Niveau ${slot.at} · don bonus de niveau ${slot.level}` : `Niveau ${slot.at}`} title={titles[slot.category]} />
         <Input value={query} onChangeText={setQuery} placeholder={`Rechercher parmi ${options.length} dons`}
           accessibilityLabel="Rechercher un don" className="mb-3" autoCorrect={false} />
       </View>
@@ -102,7 +107,7 @@ function FeatRow({ feat: f, checks, open, selected, onToggle, onChoose, onRemove
       {open && (
         <View className="border-t border-border px-4 pb-4 pt-3">
           {f.traits.length > 0 && (
-            <View className="mb-2 flex-row flex-wrap gap-1">{f.traits.map(t => <Trait key={t} label={t} />)}</View>
+            <View className="mb-2 flex-row flex-wrap gap-1">{f.traits.map(t => <Trait key={t} label={traitLabel(t)} />)}</View>
           )}
           {checks.map((c, i) => (
             <Text key={i} className={cn('text-xs', c.status === 'unmet' ? 'text-destructive' : c.status === 'met' ? 'text-success' : 'text-muted-foreground')}>

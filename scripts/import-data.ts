@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { basename, join } from 'node:path';
 import {
     FEAT_CATEGORIES, isRemaster, parseFr, toAncestry, toBackground, toClass, toClassFeature, toFeat, toHeritage,
-    type ClassFeatureInfo, type Fr,
+    traitKey, type ClassFeatureInfo, type Fr,
 } from './pf2-transform.ts';
 
 const SOURCES = {
@@ -18,9 +18,9 @@ const OUT = 'data/generated';
 
 const git = (...args: string[]) => execFileSync('git', args, { stdio: 'inherit' });
 
-function fetchSource({ url, ref, dir, packs }: (typeof SOURCES)['en']) {
+function fetchSource({ url, ref, dir, packs }: (typeof SOURCES)['en'], extra: string[] = []) {
     if (!existsSync(dir)) git('clone', '--quiet', '--filter=blob:none', '--sparse', '--no-checkout', url, dir);
-    git('-C', dir, 'sparse-checkout', 'set', ...PACKS.map(p => `${packs}/${p}`));
+    git('-C', dir, 'sparse-checkout', 'set', '--no-cone', ...PACKS.map(p => `/${packs}/${p}/`), ...extra);
     git('-C', dir, 'fetch', '--quiet', '--depth', '1', 'origin', ref);
     git('-C', dir, '-c', 'advice.detachedHead=false', 'checkout', '--quiet', 'FETCH_HEAD');
 }
@@ -49,7 +49,7 @@ function readPack(pack: string, remasterOnly = true) {
 const byName = <T extends { name: string }>(list: T[]) => list.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
 fetchSource(SOURCES.en);
-fetchSource(SOURCES.fr);
+fetchSource(SOURCES.fr, ['/lang/fr.json']);
 
 // Class features are only looked up (by id or English name), never listed; remaster wins on a name clash.
 const features = new Map<string, ClassFeatureInfo>();
@@ -72,4 +72,9 @@ for (const [name, list] of Object.entries(out)) {
     writeFileSync(join(OUT, `${name}.json`), JSON.stringify(list));
     console.log(`${name}: ${list.length} entries`);
 }
+// Small files the sheet needs at startup, so the full feat list can load lazily.
+writeFileSync(join(OUT, 'feat-effects.json'), JSON.stringify(Object.fromEntries(out.feats.filter(f => f.effects.length).map(f => [f.id, f.effects]))));
+const frUi = JSON.parse(readFileSync(join(SOURCES.fr.dir, 'lang/fr.json'), 'utf8')).PF2E ?? {};
+const traitSlugs = new Set(out.feats.flatMap(f => f.traits));
+writeFileSync(join(OUT, 'traits.json'), JSON.stringify(Object.fromEntries([...traitSlugs].flatMap(t => frUi[traitKey(t)] ? [[t, frUi[traitKey(t)]]] : []))));
 writeFileSync(join(OUT, 'meta.json'), JSON.stringify({ en: SOURCES.en.ref, fr: SOURCES.fr.ref, generated: new Date().toISOString() }));

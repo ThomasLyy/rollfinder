@@ -14,6 +14,9 @@ import { DAMAGE_DICE, damageTypes, masteryRanks, Weapon } from '../../types/char
 import { checkModifier, damageText, formatMod, weaponDamage } from '../../utils/rules';
 
 const masteryOptions = masteryRanks.map(r => ({ value: r, label: r[0].toUpperCase() }));
+const categoryOptions = [
+  { value: 'simple', label: 'Simple' }, { value: 'martial', label: 'Guerre' }, { value: 'advanced', label: 'Évoluée' }, { value: 'unarmed', label: 'Mains nues' },
+] as const;
 const dieOptions = DAMAGE_DICE.map(d => ({ value: d, label: `d${d}` }));
 const typeOptions = damageTypes.map(t => ({ value: t, label: t }));
 const statOptions = [{ value: 'FOR', label: 'FOR' }, { value: 'DEX', label: 'DEX' }] as const;
@@ -112,9 +115,18 @@ export default function WeaponScreen() {
           <Field label="Caractéristique" hint="DEX pour les armes à distance ou de finesse.">
             <Segmented options={statOptions} value={weapon.stat} onChange={v => set({ stat: v })} label="Caractéristique d'attaque" />
           </Field>
-          <Field label="Maîtrise" hint={weapon.mastery}>
-            <Segmented options={masteryOptions} value={weapon.mastery} onChange={v => set({ mastery: v })} label="Maîtrise" />
+          <Field label="Catégorie">
+            <Segmented options={categoryOptions} value={weapon.category} onChange={v => set({ category: v })} label="Catégorie d'arme" />
           </Field>
+          {char.built ? (
+            <Field label="Maîtrise">
+              <Text className="text-sm">{weapon.mastery} <Text className="text-xs text-muted-foreground">· définie par la classe et les dons</Text></Text>
+            </Field>
+          ) : (
+            <Field label="Maîtrise" hint={weapon.mastery}>
+              <Segmented options={masteryOptions} value={weapon.mastery} onChange={v => set({ mastery: v })} label="Maîtrise" />
+            </Field>
+          )}
           <View className="flex-row items-center justify-between">
             <View>
               <Text className="font-semibold">Bonus d'objet</Text>
