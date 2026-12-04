@@ -4,6 +4,9 @@ const c = (v) => `hsl(var(--${v}))`;
 module.exports = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   presets: [require("nativewind/preset")],
+  // No dark mode. 'class' (not the default 'media') because Expo Router 58 on web sets the root color scheme,
+  // which NativeWind v4 refuses in 'media' mode (blank page).
+  darkMode: "class",
   theme: {
     extend: {
       colors: {

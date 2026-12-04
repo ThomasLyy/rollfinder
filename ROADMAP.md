@@ -42,7 +42,9 @@ What is left to do, most useful first. Done features are in the git history.
 
 - [ ] `utils/build.ts` recomputes ability modifiers many times per sheet (`intIncreasedAt` for each level). About
       1–3 ms today; memoise only if it ever shows on a slow phone.
-- [ ] Unused direct dependencies to remove after a device test: `@expo/vector-icons` (lucide is used instead).
+- [ ] NativeWind v5 (Tailwind v4, `react-native-css`) once it leaves release candidate; v4 is still the stable
+      line. Then drop the `darkMode: "class"` workaround in `tailwind.config.js` if it is no longer needed.
+- [ ] TypeScript: React Native 0.88 uses the strict TS API by default; it type-checks today, keep it that way.
 - [ ] Main bundle is ~4 MB on web because classes carry option descriptions; move descriptions to a lazy file
       if the first load feels slow.
 
@@ -58,7 +60,6 @@ npx eas-cli build -p android --profile production  # .aab for the Play Store
 
 - `eas.json` has the two profiles; `.easignore` makes EAS upload `data/generated/` (gitignored, so EAS would
   otherwise skip it and the bundle would fail).
-- `.npmrc` sets `legacy-peer-deps`: expo-router 5.1.11 lists an optional peer (`react-server-dom-webpack`) that npm
-  cannot resolve with React 19.0. Remove it when moving to SDK 54+.
+- EAS picks the Node version from the SDK; locally use Node 24 LTS.
 - Bump `expo.android.versionCode` in `app.json` for each build you install over an older one.
 - Package id: `com.thomaslyy.rollfinder` (cannot change once on the Play Store).

@@ -1,6 +1,7 @@
 // Builds data/generated/*.json from the Foundry pf2e system (English, mechanics) and Pathfinder-fr (French text).
-// Run: npm run import-data   (needs git and Node 23.6+; downloads into .cache/)
+// Run: npm run import-data   (needs git and Node 24+; downloads into .cache/)
 // The output is gitignored: the French translations may not be redistributed without permission.
+/// <reference types="node" />
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
