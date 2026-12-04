@@ -1,6 +1,8 @@
 # Rollfinder
 
-Feuille de personnage et lanceur de dés pour Pathfinder 2e Remastered (Expo / React Native).
+Feuille de personnage et lanceur de dés pour Pathfinder 2e Remastered (Expo SDK 58 / React Native 0.88, Expo Router, NativeWind).
+
+Node 24 LTS requis (Expo SDK 58 : Node 22.13+ ou 24.3+, pas les versions impaires). L'APK se construit avec EAS : voir `ROADMAP.md`.
 
 ## Démarrer
 
@@ -12,7 +14,7 @@ npx expo start
 
 ## Données de jeu
 
-`npm run import-data` (git et Node 23.6+ requis) télécharge dans `.cache/` deux sources, à des versions figées dans `scripts/import-data.ts` :
+`npm run import-data` (git requis) télécharge dans `.cache/` deux sources, à des versions figées dans `scripts/import-data.ts` :
 
 - le système [Foundry VTT pf2e](https://github.com/foundryvtt/pf2e) : règles et textes anglais ;
 - les traductions [Pathfinder-fr](https://gitlab.com/pathfinder-fr/foundryvtt-pathfinder2-fr) : noms et descriptions en français.

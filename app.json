@@ -7,12 +7,6 @@
     "icon": "./assets/images/rollfinder.png",
     "scheme": "rollfinder",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/images/rollfinder_splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": true
     },
@@ -22,8 +16,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/rollfinder_icon.png",
         "backgroundColor": "#ffffff"
-      },
-      "edgeToEdgeEnabled": true
+      }
     },
     "web": {
       "bundler": "metro",
@@ -33,7 +26,13 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      ["expo-splash-screen", {
+        "image": "./assets/images/rollfinder_splash.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#ffffff"
+      }],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
