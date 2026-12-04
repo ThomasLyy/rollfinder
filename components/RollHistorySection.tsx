@@ -30,7 +30,7 @@ export function RollHistorySection({ history, onClear }: Props) {
             ) : (
                 history.map((entry, i) => {
                     const nat = naturalResult(entry.rolls, entry.kind);
-                    const values = entry.rolls.map(r => r.value).join(' · ');
+                    const values = [...entry.rolls, ...(entry.extraRolls ?? [])].map(r => r.value).join(' · ');
                     return (
                         <View key={entry.id} className={cn('flex-row items-center py-2.5', i > 0 && 'border-t border-border')}>
                             <View className="mr-3 flex-1">

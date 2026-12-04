@@ -16,4 +16,5 @@ export interface RollEntry {
     total: number;
     kind?: 'check' | 'damage';
     doubled?: boolean; // critical-hit damage
+    extraRolls?: DetailedRoll[]; // added after doubling (deadly, fatal)
 }

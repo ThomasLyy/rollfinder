@@ -47,7 +47,7 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
                     <Text className="font-bold" numberOfLines={1}>{shown.label}</Text>
                     <Text className="mt-0.5 text-sm tabular-nums text-muted-foreground">
                         {describeEntry(shown)}
-                        {d20 !== null ? `  ·  d20 = ${d20}` : `  ·  [${shown.rolls.map(r => r.value).join(' · ')}]`}
+                        {d20 !== null ? `  ·  d20 = ${d20}` : `  ·  [${[...shown.rolls, ...(shown.extraRolls ?? [])].map(r => r.value).join(' · ')}]`}
                         {nat === 'crit' ? '  ·  20 naturel' : nat === 'fumble' ? '  ·  1 naturel' : ''}
                     </Text>
                 </View>

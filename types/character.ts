@@ -30,6 +30,7 @@ export const untrained: Proficiency = { mastery: "inexpérimenté", bonusEquip: 
 export type Lore = Proficiency & { id: string; name: string };
 
 export const DAMAGE_DICE = [4, 6, 8, 10, 12] as const;
+export type DamageDie = (typeof DAMAGE_DICE)[number];
 export type DamageStat = 'FOR' | 'demi' | 'aucune'; // full STR (melee/thrown), half (propulsive), none (most ranged)
 export const damageTypes = ['contondant', 'perforant', 'tranchant'] as const;
 export type DamageType = (typeof damageTypes)[number];
@@ -40,10 +41,16 @@ export type Weapon = Proficiency & {
     stat: "FOR" | "DEX";      // attack-roll ability
     agile: boolean;
     diceCount: number;        // 1, or 2-4 with striking runes
-    die: (typeof DAMAGE_DICE)[number];
+    die: DamageDie;
     damageStat: DamageStat;
     damageBonus: number;      // specialization, etc.
     damageType: DamageType;
+    // Damage traits; 0 = trait absent.
+    twoHand: 0 | DamageDie;   // deux mains dX
+    deadly: 0 | DamageDie;    // mortel dX
+    fatal: 0 | DamageDie;     // fatal dX
+    forceful: boolean;        // énergique
+    backstabber: boolean;     // traître
 };
 
 export type Character = {
@@ -111,4 +118,9 @@ export const newWeapon = (): Weapon => ({
     damageStat: 'FOR',
     damageBonus: 0,
     damageType: 'tranchant',
+    twoHand: 0,
+    deadly: 0,
+    fatal: 0,
+    forceful: false,
+    backstabber: false,
 });

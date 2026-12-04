@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState } from 'react';
-import { Character, newCharacter } from '../types/character';
+import { Character, newCharacter, newWeapon } from '../types/character';
 import { DetailedRoll, RollEntry } from '../types/dice';
 import { makeRollEntry } from '../utils/rules';
 import { usePersistentState } from './usePersistentState';
@@ -15,7 +15,10 @@ const initialRoster = (): Roster => {
 // Fill fields added after a character was saved, and guarantee at least one character.
 export function normalizeRoster(saved: any): Roster {
     const list: Character[] = Array.isArray(saved?.characters)
-        ? saved.characters.map((c: any) => ({ ...newCharacter(), ...c }))
+        ? saved.characters.map((c: any) => ({
+            ...newCharacter(), ...c,
+            weapons: (c.weapons ?? []).map((w: any) => ({ ...newWeapon(), ...w })),
+        }))
         : [];
     if (!list.length) return initialRoster();
     const activeId = list.some(c => c.id === saved.activeId) ? saved.activeId : list[0].id;

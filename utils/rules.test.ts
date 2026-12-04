@@ -1,5 +1,6 @@
 import { expect, test } from '@jest/globals';
-import { checkModifier, cycleMastery, damageStatMod, formatFormula, makeRollEntry, mapPenalty, naturalResult, rollDie } from './rules';
+import { checkModifier, cycleMastery, damageStatMod, formatFormula, makeRollEntry, mapPenalty, naturalResult, rollDie, weaponDamage } from './rules';
+import { newWeapon } from '../types/character';
 import { normalizeRoster } from '../hooks/useCharacters';
 
 test('untrained adds neither rank nor level', () => {
@@ -57,6 +58,35 @@ test('roster normalization keeps at least one character and a valid active id', 
     const kept = normalizeRoster({ characters: [{ id: 'a', name: 'A' }], activeId: 'gone' });
     expect(kept.activeId).toBe('a');
     expect(kept.characters[0].weapons).toEqual([]); // missing fields filled
+});
+
+test('weapon damage traits', () => {
+    const w = { ...newWeapon(), diceCount: 2, die: 8 as const, damageBonus: 0 };
+    // two-hand d12 only when wielded in two hands
+    expect(weaponDamage({ ...w, twoHand: 12 }, 4, { twoHanded: true })).toMatchObject({ die: 12, modifier: 4 });
+    expect(weaponDamage({ ...w, twoHand: 12 }, 4)).toMatchObject({ die: 8 });
+    // deadly d10: 1 extra die, 2 with greater striking, 3 with major; only on a crit
+    expect(weaponDamage({ ...w, deadly: 10 }, 0, { crit: true }).extra).toEqual([{ count: 1, die: 10 }]);
+    expect(weaponDamage({ ...w, deadly: 10, diceCount: 4 }, 0, { crit: true }).extra).toEqual([{ count: 3, die: 10 }]);
+    expect(weaponDamage({ ...w, deadly: 10 }, 0).extra).toEqual([]);
+    // fatal d12: dice become d12 plus one extra d12 on a crit
+    expect(weaponDamage({ ...w, fatal: 12 }, 0, { crit: true })).toMatchObject({ die: 12, extra: [{ count: 1, die: 12 }] });
+    // forceful: +1/+2 per die on the 2nd/3rd attack
+    expect(weaponDamage({ ...w, forceful: true }, 0, { attackNo: 3 }).modifier).toBe(4);
+    // backstabber: +1 vs off-guard, +2 with greater striking
+    expect(weaponDamage({ ...w, backstabber: true }, 0, { offGuard: true }).modifier).toBe(1);
+    expect(weaponDamage({ ...w, backstabber: true, diceCount: 3 }, 0, { offGuard: true }).modifier).toBe(2);
+});
+
+test('extra crit dice are added after doubling', () => {
+    const e = makeRollEntry([{ sides: 8, value: 5 }], 3, 'x', { kind: 'damage', doubled: true, extra: [{ sides: 10, value: 7 }] });
+    expect(e.total).toBe(16 + 7);
+    expect(formatFormula(e.rolls, e.modifier, true, e.extraRolls)).toBe('(1d8 + 3) ×2 + 1d10');
+});
+
+test('old saved weapons get the new trait fields', () => {
+    const r = normalizeRoster({ characters: [{ id: 'a', weapons: [{ id: 'w', name: 'Épée' }] }], activeId: 'a' });
+    expect(r.characters[0].weapons[0]).toMatchObject({ id: 'w', name: 'Épée', deadly: 0, forceful: false });
 });
 
 test('natural 20 / 1 only on a lone d20', () => {
