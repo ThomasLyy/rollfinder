@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { RollEntry } from '../types/dice';
-import { formatFormula, formatMod, naturalResult } from '../utils/rules';
+import { describeEntry, formatMod, naturalResult } from '../utils/rules';
 import { cn } from '../lib/utils';
 import { Text } from './ui/text';
 import { Trait } from './ui/badge';
@@ -14,7 +14,7 @@ export function RollResultDisplay({ result }: { result: RollEntry | null }) {
             </View>
         );
     }
-    const nat = naturalResult(result.rolls);
+    const nat = naturalResult(result.rolls, result.kind);
 
     return (
         <View className="items-center py-1" accessible accessibilityLiveRegion="polite"
@@ -27,7 +27,7 @@ export function RollResultDisplay({ result }: { result: RollEntry | null }) {
                 {result.total}
             </Text>
             {nat && <Trait label={nat === 'crit' ? '20 naturel' : '1 naturel'} />}
-            <Text className="mt-1 text-muted-foreground">{formatFormula(result.rolls, result.modifier)}</Text>
+            <Text className="mt-1 text-muted-foreground">{describeEntry(result)}</Text>
             {result.rolls.length > 1 && (
                 <View className="mt-3 flex-row flex-wrap justify-center gap-1.5">
                     {result.rolls.map((r, i) => (

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { RollEntry } from '../types/dice';
-import { formatFormula, naturalResult } from '../utils/rules';
+import { describeEntry, naturalResult } from '../utils/rules';
 import { cn } from '../lib/utils';
 import { Text } from './ui/text';
 
@@ -22,7 +22,7 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
     }, [entry, anim]);
 
     if (!shown) return null;
-    const nat = naturalResult(shown.rolls);
+    const nat = naturalResult(shown.rolls, shown.kind);
     const d20 = shown.rolls.length === 1 && shown.rolls[0].sides === 20 ? shown.rolls[0].value : null;
 
     return (
@@ -46,7 +46,7 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
                 <View className="flex-1">
                     <Text className="font-bold" numberOfLines={1}>{shown.label}</Text>
                     <Text className="mt-0.5 text-sm tabular-nums text-muted-foreground">
-                        {formatFormula(shown.rolls, shown.modifier)}
+                        {describeEntry(shown)}
                         {d20 !== null ? `  ·  d20 = ${d20}` : `  ·  [${shown.rolls.map(r => r.value).join(' · ')}]`}
                         {nat === 'crit' ? '  ·  20 naturel' : nat === 'fumble' ? '  ·  1 naturel' : ''}
                     </Text>

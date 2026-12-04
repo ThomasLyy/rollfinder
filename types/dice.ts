@@ -14,4 +14,6 @@ export interface RollEntry {
     rolls: DetailedRoll[];
     modifier: number;
     total: number;
+    kind?: 'check' | 'damage';
+    doubled?: boolean; // critical-hit damage
 }
