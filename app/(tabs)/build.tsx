@@ -6,21 +6,26 @@ import { OriginsCard } from '../../components/OriginsCard';
 import { Screen } from '../../components/Screen';
 import { Card, CardHeader } from '../../components/ui/card';
 import { Stepper } from '../../components/ui/stepper';
+import { Chip } from '../../components/ui/chip';
 import { Text } from '../../components/ui/text';
 import { gameData, useFeats } from '../../data';
 import { useCharacters } from '../../hooks/useCharacters';
 import { useOrigins } from '../../hooks/useSheet';
 import { skillList } from '../../types/character';
 import {
-  boostSlots, choiceKey, chosenBoosts, classChoiceKey, FeatSlot, featSlots, featTitle, freePicks, freeSkillCount, grantedName, grantedSkills,
-  intIncreasedAt, LEVEL_BOOSTS, Origins, slotFeat, targetLabel,
+  boostLevels, boostSlots, choiceKey, chosenBoosts, classChoiceKey, FeatSlot, featSlots, freePicks, freeSkillCount, grantedName, grantedSkills,
+  intIncreasedAt, Origins, slotFeat, slotTitle, targetLabel,
 } from '../../utils/build';
 import { cn } from '../../lib/utils';
 import { colors } from '../../constants/theme';
 
 const boostTitle: Record<string, string> = { ancestry: "Primes d'ascendance", background: "Primes d'historique", class: 'Prime de classe' };
 
-type Row = { key: string; title: string; value?: string; done: boolean; href?: Href; disabledHint?: string; indent?: boolean };
+const variantLabels = [
+  ['freeArchetype', 'Archétype gratuit'], ['ancestryParagon', "Parangon d'ascendance"], ['gradualBoosts', 'Primes graduelles'],
+] as const;
+
+type Row ={ key: string; title: string; value?: string; done: boolean; href?: Href; disabledHint?: string; indent?: boolean };
 
 export default function BuildScreen() {
   const { active: char, update } = useCharacters();
@@ -35,7 +40,7 @@ export default function BuildScreen() {
     const missing = source === 'ancestry' ? "Choisis d'abord l'ascendance" : source === 'background' ? "Choisis d'abord l'historique" : undefined;
     return {
       key: `boost-${source}`,
-      title: boostTitle[source] ?? (source === '1' ? '4 primes libres' : 'Primes de caractéristique'),
+      title: boostTitle[source] ?? (source === '1' ? '4 primes libres' : n === 1 ? 'Prime de caractéristique' : 'Primes de caractéristique'),
       value: chosen.filter(Boolean).join(', ') || undefined,
       done: n > 0 && chosen.every(Boolean),
       href: n ? { pathname: '/build/boosts/[source]', params: { source } } : undefined,
@@ -64,7 +69,7 @@ export default function BuildScreen() {
         href: { pathname: '/build/skills/[slot]', params: { slot: 'initial' } },
       });
     }
-    if (LEVEL_BOOSTS.includes(level)) {
+    if (boostLevels(build).includes(level)) {
       rows.push(boostRow(String(level)));
       if (intIncreasedAt(build, o, level)) rows.push(skillRow(`int-${level}`, 'Compétence (Intelligence +1)'));
     }
@@ -94,7 +99,7 @@ export default function BuildScreen() {
       const feat = feats.find(f => f.id === slotFeat(build, slot));
       rows.push({
         key: slot.key,
-        title: slot.fixed ? (slot.key.startsWith('heritage') ? "Don d'héritage" : "Don d'historique") :`${featTitle[slot.category]}${slot.parent ? ` (bonus, niv. ${slot.level})` : ''}`,
+        title: slot.fixed ? (slot.key.startsWith('heritage') ? "Don d'héritage" : "Don d'historique") : `${slotTitle(slot)}${slot.parent ? ` (bonus, niv. ${slot.level})` : ''}`,
         value: feat?.name, done: !!slotFeat(build, slot), indent: !!slot.parent,
         href: slot.fixed ? undefined : { pathname: '/build/feat/[slot]', params: { slot: slot.key } },
       });
@@ -110,6 +115,20 @@ export default function BuildScreen() {
       right={<Stepper value={niveau} min={1} max={20} label="Niveau" onChange={n => update(c => ({ ...c, niveau: n }))} />}
     >
       <OriginsCard />
+      <Card>
+        <CardHeader title="Règles optionnelles" />
+        <View className="flex-row flex-wrap gap-2">
+          {variantLabels.map(([k, label]) => (
+            <Chip key={k} label={label} selected={!!build.variants?.[k]} onPress={() => update(c => {
+              const variants = { ...c.build.variants, [k]: !c.build.variants?.[k] };
+              // Level-up boosts change shape with gradual boosts: start them over.
+              const boosts = k !== 'gradualBoosts' ? c.build.boosts
+                : Object.fromEntries(Object.entries(c.build.boosts).filter(([s]) => !(Number(s) > 1)));
+              return { ...c, build: { ...c.build, variants, boosts } };
+            })} />
+          ))}
+        </View>
+      </Card>
       {!o.cls ? (
         <Card className="items-center py-6">
           <Text className="font-serif-bold text-lg">Choisis une classe</Text>

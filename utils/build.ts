@@ -31,6 +31,13 @@ export function boostSlots(source: string, o: Origins, build: Build): StatKey[][
     if (source === 'ancestry') return !o.ancestry ? [] : build.altAncestry ? [STATS, STATS] : o.ancestry.boosts;
     if (source === 'background') return o.background?.boosts ?? [];
     if (source === 'class') return o.cls ? [o.cls.keyAbility] : [];
+    const level = Number(source);
+    if (build.variants?.gradualBoosts && level > 1) {
+        // Not an ability already boosted earlier in the same group of four levels.
+        const taken = new Set<StatKey | null>();
+        for (let l = level - ((level - 2) % 5); l < level; l++) taken.add(chosenBoosts(build, String(l), o)[0]);
+        return [STATS.filter(k => !taken.has(k))];
+    }
     return [STATS, STATS, STATS, STATS]; // level 1 free boosts and levels 5/10/15/20
 }
 
@@ -46,18 +53,22 @@ export function chosenBoosts(build: Build, source: string, o: Origins): (StatKey
     });
 }
 
-export const boostSources = (level: number) =>
-    ['ancestry', 'background', 'class', '1', ...LEVEL_BOOSTS.filter(l => l <= level).map(String)];
+// Gradual boosts variant: one boost at each of levels 2-5, 7-10, 12-15, 17-20 instead of four at 5/10/15/20.
+const GRADUAL_BOOSTS = [2, 3, 4, 5, 7, 8, 9, 10, 12, 13, 14, 15, 17, 18, 19, 20];
+export const boostLevels = (build: Build) => (build.variants?.gradualBoosts ? GRADUAL_BOOSTS : LEVEL_BOOSTS);
+
+export const boostSources = (level: number, build: Build) =>
+    ['ancestry', 'background', 'class', '1', ...boostLevels(build).filter(l => l <= level).map(String)];
 
 // Attribute modifiers at a level. From level 5, a boost to +4 or more is partial: two partials make +1.
 export function abilityMods(build: Build, o: Origins, level: number) {
     const mods = Object.fromEntries(STATS.map(k => [k, 0])) as Record<StatKey, number>;
     const partial = new Set<StatKey>();
     if (!build.altAncestry) o.ancestry?.flaws.forEach(k => { mods[k] -= 1; });
-    for (const source of boostSources(level)) {
+    for (const source of boostSources(level, build)) {
         for (const k of chosenBoosts(build, source, o)) {
             if (!k) continue;
-            if (Number(source) >= 5 && mods[k] >= 4) {
+            if (Number(source) > 1 && mods[k] >= 4) {
                 if (partial.delete(k)) mods[k] += 1; else partial.add(k);
             } else mods[k] += 1;
         }
@@ -67,7 +78,7 @@ export function abilityMods(build: Build, o: Origins, level: number) {
 
 // Remaster: when the INT modifier goes up, the character becomes trained in one more skill.
 export const intIncreasedAt = (build: Build, o: Origins, level: number) =>
-    LEVEL_BOOSTS.includes(level) && abilityMods(build, o, level).mods.INT > abilityMods(build, o, level - 1).mods.INT;
+    boostLevels(build).includes(level) && abilityMods(build, o, level).mods.INT > abilityMods(build, o, level - 1).mods.INT;
 
 // ---- Feat slots -----------------------------------------------------------------------------
 
@@ -85,7 +96,8 @@ export function dropFeats(build: Build, category: 'ancestry' | 'heritage' | 'bac
 }
 // level: highest feat level allowed; at: character level where the slot is gained (differs for bonus feats).
 // fixed: the feat or class feature the slot always holds (background feat, class option, class feature).
-export type FeatSlot = { key: string; category: FeatCategory; level: number; at: number; parent?: string; fixed?: string };
+// archetype: free-archetype slot, archetype feats only.
+export type FeatSlot = { key: string; category: FeatCategory; level: number; at: number; parent?: string; fixed?: string; archetype?: boolean };
 export const slotFeat = (build: Build, s: FeatSlot): string | undefined => s.fixed ?? build.feats[s.key];
 
 // Class choices (rogue racket, bard muse, cleric doctrine…): the pick is stored in build.choices.
@@ -117,9 +129,14 @@ export function featSlots(o: Origins, level: number, build: Build, effects: Feat
         ...cls.features.flatMap((f, i) => (f.effects?.length && f.level <= level ? [fixed(`class-feature-${i}`, 'class', f.level, f.id)] : [])),
         ...chosenOptions(cls, build, level).map(({ choice, option }) => fixed(classChoiceKey(choice), 'class', choice.level, option.id)),
     ];
-    const base = CATEGORY_ORDER.flatMap(category =>
-        (cls.featLevels[category] ?? []).filter(l => l <= level).map(l => parseSlot(`${category}-${l}`)),
-    ).sort((a, b) => a.level - b.level || CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category));
+    const v = build.variants ?? {};
+    const upTo = (levels: number[]) => levels.filter(l => l <= level);
+    const base = [
+        ...CATEGORY_ORDER.flatMap(category => upTo(cls.featLevels[category] ?? []).map(l => parseSlot(`${category}-${l}`))),
+        // Free archetype: an archetype class feat at every even level. Ancestry paragon: more ancestry feats.
+        ...(v.freeArchetype ? upTo([2, 4, 6, 8, 10, 12, 14, 16, 18, 20]).map(l => ({ key: `archetype-${l}`, category: 'class' as const, level: l, at: l, archetype: true })) : []),
+        ...(v.ancestryParagon ? upTo([1, 3, 7, 11, 15, 19]).map(l => ({ key: `ancestry-p${l}`, category: 'ancestry' as const, level: l, at: l })) : []),
+    ].sort((a, b) => a.level - b.level || CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category));
     // Bonus slots follow the feat that grants them (General Training, Natural Ambition…).
     const expand = (s: FeatSlot, depth: number): FeatSlot[] => {
         const grants = (effects[slotFeat(build, s) ?? ''] ?? []).filter(e => e.type === 'grantFeat');
@@ -128,6 +145,9 @@ export function featSlots(o: Origins, level: number, build: Build, effects: Feat
     };
     return [...granted, ...base].flatMap(s => expand(s, 0));
 }
+export const slotTitle = (s: FeatSlot) =>
+    s.archetype ? "Don d'archétype gratuit" : `${featTitle[s.category]}${s.key.startsWith('ancestry-p') ? ' (parangon)' : ''}`;
+
 // Name of a class feature or class option by id.
 export const grantedName = (o: Origins, id: string) =>
     [...(o.heritage ? [o.heritage] : []), ...(o.cls?.features ?? []),...(o.cls?.choices ?? []).flatMap(c => c.options)].find(f => f.id === id)?.name;
@@ -142,7 +162,7 @@ export function featsForSlot(slot: FeatSlot, o: Origins, feats: Feat[]): Feat[] 
         if (f.level > slot.level) return false;
         switch (slot.category) {
             case 'ancestry': return f.category === 'ancestry' && f.traits.some(t => tags.includes(t));
-            case 'class': return f.category === 'class' && (f.traits.includes(o.cls?.slug ?? '-') || f.traits.includes('archetype'));
+            case 'class': return f.category === 'class' && (f.traits.includes('archetype') || (!slot.archetype && f.traits.includes(o.cls?.slug ?? '-')));
             case 'skill': return f.category === 'skill';
             case 'general': return f.category === 'general' || f.category === 'skill';
         }
