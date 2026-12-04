@@ -1,7 +1,7 @@
 import { expect, test } from '@jest/globals';
 import { applyHp, checkModifier, conditionPenalty, cycleMastery, damageStatMod, formatFormula, makeRollEntry, mapPenalty, naturalResult, rollDie, weaponDamage } from './rules';
 import { newWeapon } from '../types/character';
-import { normalizeRoster } from '../hooks/useCharacters';
+import { exportCharacter, importCharacter, normalizeRoster } from '../hooks/useCharacters';
 
 test('untrained adds neither rank nor level', () => {
     expect(checkModifier(3, "inexpérimenté", 5, 1)).toBe(4);
@@ -110,6 +110,15 @@ test('HP: damage eats temporary HP first, stays within 0..max', () => {
     expect(applyHp(p, 20, 8)).toMatchObject({ temp: 0, damage: 3 });
     expect(applyHp(p, 20, 100).damage).toBe(20);
     expect(applyHp({ ...p, damage: 4 }, 20, -10).damage).toBe(0);
+});
+
+test('export / import a character: new id, no history, junk refused', () => {
+    const c = { ...normalizeRoster(null).characters[0], name: 'Mira', niveau: 4 };
+    const back = importCharacter(exportCharacter(c))!;
+    expect(back).toMatchObject({ name: 'Mira', niveau: 4, history: [] });
+    expect(back.id).not.toBe(c.id);
+    expect(importCharacter('{"name":"x"}')).toBeNull();
+    expect(importCharacter('not json')).toBeNull();
 });
 
 test('rollDie stays in range', () => {
