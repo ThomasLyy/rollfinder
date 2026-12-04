@@ -20,6 +20,7 @@ export function normalizeRoster(saved: any): Roster {
             // shortcut: weapons saved before categories existed become 'martial'; the player fixes the others by hand.
             weapons: (c.weapons ?? []).map((w: any) => ({ ...newWeapon(), ...w })),
             build: { boosts: {}, skills: {}, feats: {}, choices: {}, ...c.build },
+            play: { ...newCharacter().play, ...c.play },
         }))
         : [];
     if (!list.length) return initialRoster();

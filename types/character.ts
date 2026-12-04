@@ -91,8 +91,14 @@ export type Character = {
     skills: Record<string, Proficiency>;
     lores: Lore[];
     weapons: Weapon[];
+    shield: Shield | null;
+    play: PlayState;
     history: RollEntry[];
 };
+
+export type Shield = { bonus: number; hardness: number; maxHp: number; damage: number };
+// What changes during play. HP are stored as damage taken so a new max HP keeps the wounds.
+export type PlayState = { damage: number; temp: number; conditions: Record<string, number>; maxHp: number /* when not built */ };
 
 export const skillList: { key: string; label: string; carac: StatKey }[] = [
     { key: "acrobaties", label: "Acrobaties", carac: "DEX" },
@@ -134,6 +140,8 @@ export const newCharacter = (name = "Nouveau personnage"): Character => ({
     skills: {},
     lores: [],
     weapons: [],
+    shield: null,
+    play: { damage: 0, temp: 0, conditions: {}, maxHp: 10 },
     history: [],
 });
 
