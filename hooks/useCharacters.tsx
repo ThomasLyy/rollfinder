@@ -28,12 +28,25 @@ export function normalizeRoster(saved: any): Roster {
     return { characters: list, activeId };
 }
 
+// Exported text: the character without its roll history.
+export const exportCharacter = (c: Character) => JSON.stringify({ rollfinder: 1, character: { ...c, history: [] } });
+
+// A character from exported text, with a new id; null if the text is not a Rollfinder export.
+export function importCharacter(text: string): Character | null {
+    let data: any;
+    try { data = JSON.parse(text); } catch { return null; }
+    if (data?.rollfinder !== 1 || !data.character || typeof data.character !== 'object') return null;
+    const c = normalizeRoster({ characters: [data.character] }).characters[0];
+    return { ...c, id: newCharacter().id, name: String(c.name ?? '').slice(0, 40), history: [] };
+}
+
 type Store = {
     characters: Character[];
     active: Character;
     update: (fn: (c: Character) => Character) => void;
     select: (id: string) => void;
     create: (name: string) => void;
+    add: (c: Character) => void;
     remove: (id: string) => void;
     roll: (label: string, rolls: DetailedRoll[], modifier: number, opts?: Parameters<typeof makeRollEntry>[3]) => void;
     lastRoll: RollEntry | null;
@@ -56,6 +69,10 @@ export function CharactersProvider({ children }: { children: React.ReactNode }) 
         select: id => { setRoster(r => ({ ...r, activeId: id })); setLastRoll(null); },
         create: name => {
             const c = newCharacter(name.trim() || undefined);
+            setRoster(r => ({ characters: [...r.characters, c], activeId: c.id }));
+            setLastRoll(null);
+        },
+        add: c => {
             setRoster(r => ({ characters: [...r.characters, c], activeId: c.id }));
             setLastRoll(null);
         },
