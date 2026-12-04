@@ -39,6 +39,7 @@ export type Weapon = Proficiency & {
     id: string;
     name: string;
     stat: "FOR" | "DEX";      // attack-roll ability
+    category: WeaponCategory; // sets the proficiency when the builder is used
     agile: boolean;
     diceCount: number;        // 1, or 2-4 with striking runes
     die: DamageDie;
@@ -57,8 +58,22 @@ export type Weapon = Proficiency & {
 // skill pick ('choice' | 'free' | '<level>' for a skill increase), feat slot ('<category>-<level>').
 export type Build = {
     boosts: Record<string, (StatKey | null)[]>;
-    skills: Record<string, (string | null)[]>;
+    skills: Record<string, (string | null)[]>;   // also 'int-<level>': skill trained when INT goes up
     feats: Record<string, string>;
+    choices: Record<string, string>;             // '<slot>#<effect index>' -> picked target or Lore name
+    altAncestry?: boolean;                       // two free ancestry boosts instead of the listed ones (no flaw)
+};
+
+export const weaponCategories = ['simple', 'martial', 'advanced', 'unarmed'] as const;
+export type WeaponCategory = (typeof weaponCategories)[number];
+export const armorCategories = ['unarmored', 'light', 'medium', 'heavy'] as const;
+export type ArmorCategory = (typeof armorCategories)[number];
+
+export type Armor = {
+    category: ArmorCategory;
+    itemBonus: number;        // armor AC bonus + potency rune
+    dexCap: number | null;    // null = no cap
+    mastery: MasteryRank;     // manual; the builder overrides it
 };
 
 export type Character = {
@@ -67,6 +82,7 @@ export type Character = {
     niveau: number;
     origins: { ancestry?: string; heritage?: string; background?: string; class?: string }; // game-data ids
     build: Build;
+    armor: Armor;
     stats: Record<StatKey, number>;
     perception: Proficiency;
     saves: Record<string, Proficiency>;
@@ -108,7 +124,8 @@ export const newCharacter = (name = "Nouveau personnage"): Character => ({
     name,
     niveau: 1,
     origins: {},
-    build: { boosts: {}, skills: {}, feats: {} },
+    build: { boosts: {}, skills: {}, feats: {}, choices: {} },
+    armor: { category: 'unarmored', itemBonus: 0, dexCap: null, mastery: 'qualifié' },
     stats: { FOR: 0, DEX: 0, CON: 0, INT: 0, SAG: 0, CHA: 0 },
     perception: { ...untrained },
     saves: {},
@@ -124,6 +141,7 @@ export const newWeapon = (): Weapon => ({
     id: newId(),
     name: "",
     stat: "FOR",
+    category: 'martial',
     agile: false,
     diceCount: 1,
     die: 6,

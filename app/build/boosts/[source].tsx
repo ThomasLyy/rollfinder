@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ModalHeader } from '../../../components/ModalHeader';
 import { Card } from '../../../components/ui/card';
 import { Chip } from '../../../components/ui/chip';
+import { Segmented } from '../../../components/ui/segmented';
 import { Text } from '../../../components/ui/text';
 import { useCharacters } from '../../../hooks/useCharacters';
 import { useOrigins } from '../../../hooks/useSheet';
@@ -21,7 +22,7 @@ export default function BoostsScreen() {
   const { source } = useLocalSearchParams<{ source: string }>();
   const { active: char, update } = useCharacters();
   const o = useOrigins();
-  const slots = boostSlots(source, o);
+  const slots = boostSlots(source, o, char.build);
   const chosen = chosenBoosts(char.build, source, o);
   const level = Number(source) || 1;
   const levelUp = level >= 5;
@@ -46,9 +47,22 @@ export default function BoostsScreen() {
           </Text>
         </ModalHeader>
 
-        {source === 'ancestry' && o.ancestry?.flaws.length ? (
-          <Card><Text className="text-sm">Défaut : {o.ancestry.flaws.join(', ')} −1</Text></Card>
-        ) : null}
+        {source === 'ancestry' && (
+          <Card>
+            <View className="flex-row items-center justify-between">
+              <View className="flex-1 pr-3">
+                <Text className="font-semibold">Primes alternatives</Text>
+                <Text className="text-xs text-muted-foreground">Deux primes libres à la place de celles de l'ascendance, sans défaut.</Text>
+              </View>
+              <Segmented className="w-36" label="Primes alternatives" value={char.build.altAncestry ? 1 : 0}
+                options={[{ value: 0, label: 'Non' }, { value: 1, label: 'Oui' }]}
+                onChange={v => update(c => ({ ...c, build: { ...c.build, altAncestry: v === 1, boosts: { ...c.build.boosts, ancestry: [] } } }))} />
+            </View>
+            {!char.build.altAncestry && !!o.ancestry?.flaws.length && (
+              <Text className="mt-3 text-sm">Défaut : {o.ancestry.flaws.join(', ')} −1</Text>
+            )}
+          </Card>
+        )}
 
         {slots.map((options, i) => (
           <Card key={i}>

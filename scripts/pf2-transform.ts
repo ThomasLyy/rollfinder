@@ -12,15 +12,22 @@ export const skillKey: Record<string, string> = {
     society: 'societe', stealth: 'discretion', survival: 'survie', thievery: 'vol',
 };
 
-export type Fr = { name: string; description: string };
+export type Fr = { name: string; description: string; arrays?: Record<string, string[]> };
 
-// Pathfinder-fr entry: "Nom: …" header, French HTML between "-- Desc (fr) --" and "-- End desc ---".
+// Pathfinder-fr entry: "Nom: …" header, French HTML between "-- Desc (fr) --" and "-- End desc ---",
+// then an optional "Arrays" block of "key: value" lines (e.g. loreEN / loreFR pairs).
 export function parseFr(htm: string): Fr {
     const text = htm.replace(/\r\n/g, '\n');
     const name = /^Nom: (.*)$/m.exec(text)?.[1].trim() ?? '';
     const desc = /^-- Desc \(fr\) --\n([\s\S]*?)^-- End desc ---/m.exec(text)?.[1] ?? '';
-    return { name, description: desc.trim() };
+    const block = /^-+ Arrays -+\n([\s\S]*?)^-{10,}/m.exec(text)?.[1] ?? '';
+    const arrays: Record<string, string[]> = {};
+    for (const [, k, v] of block.matchAll(/^(\w+): (.*)$/gm)) (arrays[k] ??= []).push(v.trim());
+    return { name, description: desc.trim(), ...(Object.keys(arrays).length && { arrays }) };
 }
+
+// Foundry i18n key for a trait slug: "half-elf" -> "TraitHalfElf".
+export const traitKey = (slug: string) => 'Trait' + slug.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join('');
 
 const entities: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", rsquo: '’', lsquo: '‘', ndash: '–', mdash: '—', hellip: '…' };
 
@@ -83,6 +90,9 @@ export function toFeat(doc: any, fr?: Fr) {
         category: s.category as FeatCategory,
         traits: (s.traits?.value ?? []) as string[],
         prerequisites: (s.prerequisites?.value ?? []).map((p: any) => String(p.value).trim()).filter(Boolean) as string[],
+        // Foundry: field absent = once, null = unlimited.
+        maxTakable: ('maxTakable' in s ? (s.maxTakable === null ? 99 : s.maxTakable) : 1) as number,
+        effects: featEffects(doc),
     };
 }
 
@@ -102,9 +112,90 @@ export function toBackground(doc: any, fr?: Fr) {
         ...common(doc, fr),
         boosts: boostList(s.boosts),
         skills: (s.trainedSkills?.value ?? []).map((k: string) => skillKey[k] ?? k) as string[],
-        lores: (s.trainedSkills?.lore ?? []) as string[],
+        // French Lore names come from the translation's loreEN / loreFR pairs.
+        lores: (s.trainedSkills?.lore ?? []).map((en: string) => {
+            const i = fr?.arrays?.loreEN?.indexOf(en) ?? -1;
+            return i >= 0 && fr?.arrays?.loreFR?.[i] ? fr.arrays.loreFR[i] : en;
+        }) as string[],
         feats: Object.values(s.items ?? {}).map((i: any) => i.name as string),
     };
+}
+
+// ---- Feat effects: the subset of Foundry rule elements the app can apply ----------------------
+
+// Rank value by character level: [[minLevel, rank], …], highest minLevel first.
+export type RankSteps = [number, number][];
+export type FeatEffect =
+    | { type: 'rank'; target: string; steps: RankSteps }                 // fixed upgrade, e.g. skill:athletisme
+    | { type: 'rankChoice'; options: string[]; steps: RankSteps }        // player picks the target
+    | { type: 'lore'; steps: RankSteps }                                 // player names a Lore skill
+    | { type: 'hp'; perLevel: number; flat: number }
+    | { type: 'grantFeat'; category: FeatCategory; level: number };      // a bonus feat slot
+
+// "2", or "ternary(gte(@actor.level,15),4,ternary(gte(@actor.level,7),3,2))".
+export function parseRankValue(v: unknown): RankSteps | null {
+    if (typeof v === 'number') return [[0, v]];
+    const s = String(v).replace(/\s/g, '');
+    if (/^\d+$/.test(s)) return [[0, Number(s)]];
+    const m = /^ternary\(gte\(@actor\.level,(\d+)\),(\d+),(.+)\)$/.exec(s);
+    if (!m) return null;
+    const rest = parseRankValue(m[3]);
+    return rest && [[Number(m[1]), Number(m[2])], ...rest];
+}
+
+const ALL_SKILLS = Object.values(skillKey).map(k => `skill:${k}`);
+
+// Foundry actor path -> app target: skill:<key>, perception, fortitude/reflex/will, attack:<cat>, defense:<cat>.
+export function pathTarget(path: string): string | null {
+    let m = /^system\.skills\.([a-z-]+)\.rank$/.exec(path);
+    if (m) return skillKey[m[1]] ? `skill:${skillKey[m[1]]}` : null;
+    m = /^system\.saves\.(fortitude|reflex|will)\.rank$/.exec(path);
+    if (m) return m[1];
+    if (path === 'system.perception.rank') return 'perception';
+    m = /^system\.proficiencies\.(attacks|defenses)\.(simple|martial|advanced|unarmed|unarmored|light|medium|heavy)\.rank$/.exec(path);
+    if (m) return `${m[1] === 'attacks' ? 'attack' : 'defense'}:${m[2]}`;
+    return null;
+}
+
+const flagOf = (s: string) => /rulesSelections\.(\w+)/.exec(s)?.[1];
+
+export function featEffects(doc: any): FeatEffect[] {
+    const rules: any[] = (doc.system.rules ?? []).filter((r: any) => !r.predicate);
+    const choiceSets = new Map(rules.filter(r => r.key === 'ChoiceSet' && r.flag).map(r => [r.flag as string, r]));
+    const effects: FeatEffect[] = [];
+    if (doc.name === 'Additional Lore') effects.push({ type: 'lore', steps: [[15, 4], [7, 3], [3, 2], [0, 1]] });
+    for (const r of rules) {
+        const rankPath = typeof r.path === 'string' && (r.path.endsWith('.rank') || /^\{item\|flags\.system\.rulesSelections\.\w+\}$/.test(r.path));
+        if (r.key === 'ActiveEffectLike' && r.mode === 'upgrade' && rankPath) {
+            const steps = parseRankValue(r.value);
+            if (!steps) continue;
+            const fixed = pathTarget(r.path);
+            if (fixed) { effects.push({ type: 'rank', target: fixed, steps }); continue; }
+            const set = choiceSets.get(flagOf(r.path) ?? '');
+            if (!set) continue;
+            let options: string[] = [];
+            if (Array.isArray(set.choices)) // the choices are whole paths (Canny Acumen)
+                options = set.choices.map((c: any) => pathTarget(String(c.value))).filter(Boolean);
+            else if (set.choices?.config === 'skills' && /^system\.skills\.\{/.test(r.path))
+                options = ALL_SKILLS;
+            else if (/^system\.saves\.\{/.test(r.path)) options = ['fortitude', 'reflex', 'will'];
+            if (options.length) effects.push({ type: 'rankChoice', options, steps });
+        } else if (r.key === 'FlatModifier' && r.selector === 'hp') {
+            if (r.value === '@actor.level') effects.push({ type: 'hp', perLevel: 1, flat: 0 });
+            else if (typeof r.value === 'number') effects.push({ type: 'hp', perLevel: 0, flat: r.value });
+        } else if (r.key === 'GrantItem' && flagOf(String(r.uuid))) {
+            const raw = choiceSets.get(flagOf(String(r.uuid))!)?.choices?.filter;
+            const filter: string[] = Array.isArray(raw) ? raw.filter((f: unknown) => typeof f === 'string') : [];
+            const level = Number(/^item:level:(\d+)$/.exec(filter.find(f => /^item:level:\d+$/.test(f)) ?? '')?.[1]);
+            const category: FeatCategory | undefined =
+                filter.includes('item:category:class') ? 'class'
+                : filter.includes('item:category:ancestry') ? 'ancestry'
+                : filter.includes('item:trait:general') ? 'general'
+                : filter.includes('item:trait:skill') || filter.includes('item:category:skill') ? 'skill' : undefined;
+            if (category && level) effects.push({ type: 'grantFeat', category, level });
+        }
+    }
+    return effects;
 }
 
 // Fighter-style "Acrobatics or Athletics" picks are ChoiceSet rules whose choices are all skills.

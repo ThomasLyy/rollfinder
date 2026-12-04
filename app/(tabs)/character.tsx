@@ -15,14 +15,20 @@ import { useCharacters } from '../../hooks/useCharacters';
 import { useOrigins, useSheet } from '../../hooks/useSheet';
 import { Lore, newId, Proficiency, savesList, skillList, untrained } from '../../types/character';
 import { checkModifier, formatMod, rollDie } from '../../utils/rules';
+import { armorClass } from '../../utils/build';
+import { Chip } from '../../components/ui/chip';
 import { colors } from '../../constants/theme';
+
+const armorLabel = { unarmored: 'Sans armure', light: 'Armure légère', medium: 'Armure intermédiaire', heavy: 'Armure lourde' };
 
 export default function CharacterScreen() {
   const { update, roll, lastRoll } = useCharacters();
   const char = useSheet();
   const { ancestry, cls } = useOrigins();
   const [loreName, setLoreName] = useState('');
+  const [shieldUp, setShieldUp] = useState(false); // Raise a Shield: not saved, it lasts a turn
   const { niveau, stats, built } = char;
+  const ac = armorClass(stats.DEX, char.armor, niveau);
 
   const mod = (stat: number, p: Proficiency) => checkModifier(stat, p.mastery, niveau, p.bonusEquip);
   const check = (label: string, modifier: number) => roll(label, [{ sides: 20, value: rollDie(20) }], modifier);
@@ -79,6 +85,18 @@ export default function CharacterScreen() {
           title="Défenses & sens"
           right={char.maxHp !== undefined ? <Text className="font-serif-bold text-lg text-primary">PV {char.maxHp}</Text> : undefined}
         />
+        <View className="mb-2 flex-row items-center gap-2">
+          <Pressable onPress={() => router.push('/armor')} accessibilityRole="button"
+            accessibilityLabel={`Classe d'armure ${ac + (shieldUp ? 2 : 0)}, configurer l'armure`}
+            className="flex-1 flex-row items-center justify-between rounded-md border border-border bg-secondary px-3 py-2 active:bg-card">
+            <View>
+              <Text className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Classe d'armure</Text>
+              <Text className="text-xs text-muted-foreground">{armorLabel[char.armor.category]} · {char.armor.mastery}</Text>
+            </View>
+            <Text className="font-serif-xbold text-3xl tabular-nums">{ac + (shieldUp ? 2 : 0)}</Text>
+          </Pressable>
+          <Chip label="Bouclier +2" selected={shieldUp} onPress={() => setShieldUp(v => !v)} accessibilityLabel="Bouclier levé, +2 à la CA" />
+        </View>
         <CheckHeader />
         <CheckRow
           first
@@ -115,7 +133,8 @@ export default function CharacterScreen() {
         {char.lores.map(lore => {
           const m = mod(stats.INT, lore);
           const label = `Connaissance (${lore.name})`;
-          const fromBackground = lore.id.startsWith('bg:');
+          // Lores from the background or a feat: rank from the builder, item bonus stored under their id in skills.
+          const fromBackground = lore.id.startsWith('bg:') || lore.id.startsWith('feat:');
           return (
             <CheckRow
               key={lore.id}
@@ -134,11 +153,11 @@ export default function CharacterScreen() {
                   )}
                 </View>
               }
-              subtitle={`${fromBackground ? 'Historique' : 'Connaissance'} · INT ${formatMod(stats.INT)}`}
+              subtitle={`${lore.id.startsWith('bg:') ? 'Historique' : lore.id.startsWith('feat:') ? 'Don' : 'Connaissance'} · INT ${formatMod(stats.INT)}`}
               value={lore}
               locked={fromBackground}
               modifier={m}
-              onChange={c => !fromBackground && patchLore(lore.id, c)}
+              onChange={c => (fromBackground ? patchIn('skills', lore.id, { bonusEquip: c.bonusEquip }) : patchLore(lore.id, c))}
               onRoll={() => check(label, m)}
               rollLabel={label}
             />

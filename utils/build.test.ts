@@ -1,27 +1,35 @@
 import { expect, test } from '@jest/globals';
 import {
-    abilityMods, builtCharacter, checkPrereqs, chosenBoosts, classRanks, featSlots, featsForSlot, GameData, Origins,
-    skillRanks, splitPrereq,
+    abilityMods, armorClass, builtCharacter, checkPrereqs, chosenBoosts, classRanks, FeatEffects, featSlots, featsForSlot,
+    GameData, intIncreasedAt, Origins, parseSlot, PrereqContext, skillRanks, splitPrereq,
 } from './build';
-import { Build, newCharacter } from '../types/character';
+import { Build, newCharacter, newWeapon } from '../types/character';
 import type { Ancestry, Background, Feat, PfClass } from '../scripts/pf2-transform';
 
 const ALL = ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA'] as const;
 const base = { name: '', nameEn: '', rarity: 'common', source: '', description: '' };
 const elf = { ...base, id: 'elf', slug: 'elf', hp: 6, size: 'med', speed: 30, boosts: [['DEX'], ['INT'], [...ALL]], flaws: ['CON'], traits: [], vision: '' } as Ancestry;
-const acolyte = { ...base, id: 'aco', boosts: [['INT', 'SAG'], [...ALL]], skills: ['religion'], lores: ['Scribing Lore'], feats: [] } as Background;
+const acolyte = { ...base, id: 'aco', boosts: [['INT', 'SAG'], [...ALL]], skills: ['religion'], lores: ['Connaissance du copiste'], feats: [] } as Background;
 const fighter = {
     ...base, id: 'fig', slug: 'fighter', hp: 10, keyAbility: ['FOR', 'DEX'], perception: 2, saves: { fortitude: 2, reflex: 2, will: 1 },
-    skills: [], skillChoices: [['acrobaties', 'athletisme']], additionalSkills: 3, attacks: {}, defenses: {}, spellcasting: 0,
+    skills: [], skillChoices: [['acrobaties', 'athletisme']], additionalSkills: 3,
+    attacks: { simple: 2, martial: 2, advanced: 1, unarmed: 2 }, defenses: { unarmored: 1, light: 1, medium: 1, heavy: 1 }, spellcasting: 0,
     featLevels: { ancestry: [1, 5], class: [1, 2], general: [3], skill: [2] }, skillIncreaseLevels: [3, 5, 7],
-    features: [{ level: 3, name: 'Bravoure', ranks: { will: 2 } }, { level: 9, name: 'Endurci', ranks: { fortitude: 3 } }],
+    features: [{ level: 3, name: 'Bravoure', ranks: { will: 2 } }, { level: 9, name: 'Endurci', ranks: { fortitude: 3 } }, { level: 5, name: 'Maîtrise', ranks: { martial: 3 } }],
 } as unknown as PfClass;
 const o: Origins = { ancestry: elf, background: acolyte, cls: fighter };
-const build = (b: Partial<Build>): Build => ({ boosts: {}, skills: {}, feats: {}, ...b });
+const build = (b: Partial<Build>): Build => ({ boosts: {}, skills: {}, feats: {}, choices: {}, ...b });
+const feat = (f: Partial<Feat>) => ({ ...base, id: 'x', category: 'general', level: 1, traits: [], prerequisites: [], maxTakable: 1, effects: [], ...f }) as Feat;
 
 test('boosts: fixed slots forced, repeats and illegal picks dropped', () => {
     expect(chosenBoosts(build({ boosts: { ancestry: [null, null, 'DEX'] } }), 'ancestry', o)).toEqual(['DEX', 'INT', null]);
     expect(chosenBoosts(build({ boosts: { background: ['FOR', 'CHA'] } }), 'background', o)).toEqual([null, 'CHA']);
+});
+
+test('alternative ancestry boosts: two free boosts and no flaw', () => {
+    const b = build({ altAncestry: true, boosts: { ancestry: ['CON', 'FOR'] } });
+    expect(chosenBoosts(b, 'ancestry', o)).toEqual(['CON', 'FOR']);
+    expect(abilityMods(b, o, 1).mods).toMatchObject({ CON: 1, FOR: 1, DEX: 0 });
 });
 
 test('ability modifiers: flaws, level-1 boosts, partial boosts above +4', () => {
@@ -32,55 +40,108 @@ test('ability modifiers: flaws, level-1 boosts, partial boosts above +4', () => 
     expect(abilityMods(b, o, 10).mods.FOR).toBe(5); // two partials
 });
 
-test('class ranks follow class features by level', () => {
-    expect(classRanks(fighter, 1)).toEqual({ perception: 2, fortitude: 2, reflex: 2, will: 1 });
-    expect(classRanks(fighter, 9)).toEqual({ perception: 2, fortitude: 3, reflex: 2, will: 2 });
+test('class ranks follow class features and feats', () => {
+    expect(classRanks(fighter, 1)).toMatchObject({ perception: 2, fortitude: 2, reflex: 2, will: 1, 'attack:martial': 2, 'defense:heavy': 1 });
+    expect(classRanks(fighter, 9)).toMatchObject({ fortitude: 3, will: 2, 'attack:martial': 3 });
+    expect(classRanks(fighter, 1, { reflex: 3 }).reflex).toBe(3);
 });
 
 test('skills: background, class choice, free picks limited by INT, capped increases', () => {
     const b = build({ boosts: { background: ['INT'] }, skills: { choice: ['athletisme'], free: ['religion', 'vol', 'arcanes', 'nature', 'survie', 'societe', 'medecine'], 3: ['vol'], 5: ['vol'], 7: ['vol'] } });
     const r1 = skillRanks(b, o, 1);
     expect(r1).toMatchObject({ religion: 1, athletisme: 1, vol: 1 });
-    expect(Object.keys(r1)).toHaveLength(2 + 3 + 2); // granted + 3 + INT (elf +1, background +1); religion repeat skipped
+    expect(Object.keys(r1)).toHaveLength(2 + 3 + 2); // granted + 3 + INT (elf +1, background +1)
     expect(skillRanks(b, o, 5).vol).toBe(2); // expert at 3, master not before 7
     expect(skillRanks(b, o, 7).vol).toBe(3);
 });
 
+test('INT increase at a boost level trains one more skill', () => {
+    const b = build({ boosts: { 5: ['INT'] }, skills: { 'int-5': ['nature'] } });
+    expect(intIncreasedAt(b, o, 5)).toBe(true);
+    expect(skillRanks(b, o, 4).nature).toBeUndefined();
+    expect(skillRanks(b, o, 5).nature).toBe(1);
+    expect(intIncreasedAt(build({ boosts: { 5: ['FOR'] } }), o, 5)).toBe(false);
+});
+
+const effects: FeatEffects = {
+    st: [{ type: 'rankChoice', options: ['skill:vol', 'skill:nature'], steps: [[0, 1]] }],
+    canny: [{ type: 'rankChoice', options: ['fortitude', 'reflex', 'will', 'perception'], steps: [[17, 3], [0, 2]] }],
+    tough: [{ type: 'hp', perLevel: 1, flat: 0 }],
+    gt: [{ type: 'grantFeat', category: 'general', level: 1 }],
+    lore: [{ type: 'lore', steps: [[15, 4], [7, 3], [3, 2], [0, 1]] }],
+    armor: [{ type: 'rank', target: 'defense:heavy', steps: [[0, 2]] }],
+};
+
+test('feat effects: chosen skill, save, lore, HP, bonus feat slot', () => {
+    const b = build({
+        feats: { 'skill-2': 'st', 'general-3': 'gt', 'general-1-general-3': 'canny', 'ancestry-1': 'tough', 'class-2': 'lore' },
+        choices: { 'skill-2#0': 'skill:vol', 'general-1-general-3#0': 'reflex', 'class-2#0': 'Démons' },
+    });
+    expect(featSlots(fighter, 3, b, effects).map(s => s.key)).toEqual(['ancestry-1', 'class-1', 'class-2', 'skill-2', 'general-3', 'general-1-general-3']);
+    expect(parseSlot('general-1-general-3')).toMatchObject({ category: 'general', level: 1, at: 3 });
+    expect(skillRanks(b, o, 1, effects).vol).toBeUndefined();
+    expect(skillRanks(b, o, 2, effects).vol).toBe(1);
+    const data = { ancestries: [elf], heritages: [], backgrounds: [acolyte], classes: [fighter], effects } as unknown as GameData;
+    const c = builtCharacter({ ...newCharacter(), niveau: 3, origins: { ancestry: 'elf', background: 'aco', class: 'fig' }, build: b }, data);
+    expect(c.saves.reflexes.mastery).toBe('expert'); // Canny Acumen
+    expect(c.lores.find(l => l.name === 'Démons')?.mastery).toBe('expert'); // Additional Lore at 3
+    expect(c.maxHp).toBe(6 + (10 - 1) * 3 + 3); // Toughness +level
+});
+
 test('feat slots and options', () => {
-    expect(featSlots(fighter, 3).map(s => s.key)).toEqual(['ancestry-1', 'class-1', 'class-2', 'skill-2', 'general-3']);
+    expect(featSlots(fighter, 3, build({}), {}).map(s => s.key)).toEqual(['ancestry-1', 'class-1', 'class-2', 'skill-2', 'general-3']);
     const feats = [
-        { ...base, id: 'a', category: 'ancestry', level: 1, traits: ['elf'], prerequisites: [] },
-        { ...base, id: 'b', category: 'ancestry', level: 1, traits: ['dwarf'], prerequisites: [] },
-        { ...base, id: 'c', category: 'class', level: 2, traits: ['archetype'], prerequisites: [] },
-        { ...base, id: 'd', category: 'skill', level: 1, traits: ['general', 'skill'], prerequisites: [] },
-    ] as Feat[];
-    expect(featsForSlot({ key: 'ancestry-1', category: 'ancestry', level: 1 }, o, feats).map(f => f.id)).toEqual(['a']);
-    expect(featsForSlot({ key: 'class-2', category: 'class', level: 2 }, o, feats).map(f => f.id)).toEqual(['c']);
-    expect(featsForSlot({ key: 'general-3', category: 'general', level: 3 }, o, feats).map(f => f.id)).toEqual(['d']);
+        feat({ id: 'a', category: 'ancestry', traits: ['elf'] }),
+        feat({ id: 'b', category: 'ancestry', traits: ['dwarf'] }),
+        feat({ id: 'c', category: 'class', level: 2, traits: ['archetype'] }),
+        feat({ id: 'd', category: 'skill', traits: ['general', 'skill'] }),
+    ];
+    expect(featsForSlot(parseSlot('ancestry-1'), o, feats).map(f => f.id)).toEqual(['a']);
+    expect(featsForSlot(parseSlot('class-2'), o, feats).map(f => f.id)).toEqual(['c']);
+    expect(featsForSlot(parseSlot('general-3'), o, feats).map(f => f.id)).toEqual(['d']);
 });
 
 test('prerequisites: skill ranks, feats, abilities, unknown text', () => {
     expect(splitPrereq('master in Crafting, Quick Repair')).toEqual(['master in Crafting', 'Quick Repair']);
     expect(splitPrereq('expert in Acrobatics, Athletics, or Thievery')).toEqual(['expert in Acrobatics, Athletics, or Thievery']);
-    const ctx = { mods: { FOR: 3, DEX: 0, CON: 0, INT: 0, SAG: 0, CHA: 0 }, skills: { artisanat: 3, athletisme: 2 }, featNames: new Set(['quick repair']) };
+    expect(splitPrereq('Prepare Elemental Medicine; expert in Crafting, Herbalism Lore, or Medicine')).toEqual(['Prepare Elemental Medicine', 'expert in Crafting, Herbalism Lore, or Medicine']);
+    const ctx: PrereqContext = { mods: { FOR: 3, DEX: 0, CON: 0, INT: 0, SAG: 0, CHA: 0 }, skills: { artisanat: 3, athletisme: 2 }, chosen: [feat({ nameEn: 'Quick Repair' })] };
     const fr = (en: string) => (en === 'quick repair' ? 'Réparation rapide' : en === 'magical crafting' ? 'Artisanat magique' : undefined);
-    const feat = (p: string[]) => ({ prerequisites: p }) as Feat;
-    expect(checkPrereqs(feat(['master in Crafting, Quick Repair']), ctx, fr)).toEqual([
+    const p = (pre: string[]) => feat({ prerequisites: pre });
+    expect(checkPrereqs(p(['master in Crafting, Quick Repair']), ctx, fr)).toEqual([
         { text: 'maître en Artisanat', status: 'met' }, { text: 'Réparation rapide', status: 'met' },
     ]);
-    expect(checkPrereqs(feat(['expert in Acrobatics, Athletics, or Thievery']), ctx, fr)[0].status).toBe('met');
-    expect(splitPrereq('Prepare Elemental Medicine; expert in Crafting, Herbalism Lore, or Medicine')).toEqual(['Prepare Elemental Medicine', 'expert in Crafting, Herbalism Lore, or Medicine']);
-    expect(checkPrereqs(feat(['expert in Crafting, Herbalism Lore, or Medicine']), ctx, fr)[0]).toEqual({ text: 'expert en Artisanat ou Médecine ou Herbalism Lore', status: 'met' });
-    expect(checkPrereqs(feat(['expert in Medicine or Herbalism Lore']), ctx, fr)[0].status).toBe('unknown');
-    expect(checkPrereqs(feat(['Magical Crafting', 'Strength +4', 'low-light vision']), ctx, fr).map(c => c.status)).toEqual(['unmet', 'unmet', 'unknown']);
+    expect(checkPrereqs(p(['expert in Acrobatics, Athletics, or Thievery']), ctx, fr)[0].status).toBe('met');
+    expect(checkPrereqs(p(['expert in Crafting, Herbalism Lore, or Medicine']), ctx, fr)[0]).toEqual({ text: 'expert en Artisanat ou Médecine ou Herbalism Lore', status: 'met' });
+    expect(checkPrereqs(p(['expert in Medicine or Herbalism Lore']), ctx, fr)[0].status).toBe('unknown');
+    expect(checkPrereqs(p(['Magical Crafting', 'Strength +4', 'low-light vision']), ctx, fr).map(c => c.status)).toEqual(['unmet', 'unmet', 'unknown']);
+});
+
+test('dedication rule: two feats of the current archetype before another dedication', () => {
+    const ded = feat({ id: 'd1', name: 'Dévouement A', nameEn: 'A Dedication', traits: ['archetype', 'dedication'] });
+    const next = feat({ id: 'd2', traits: ['archetype', 'dedication'] });
+    const aFeat = (id: string) => feat({ id, traits: ['archetype'], prerequisites: ['A Dedication'] });
+    const ctx = (chosen: Feat[]): PrereqContext => ({ mods: { FOR: 0, DEX: 0, CON: 0, INT: 0, SAG: 0, CHA: 0 }, skills: {}, chosen });
+    expect(checkPrereqs(next, ctx([ded, aFeat('x1')]), () => undefined)).toEqual([{ text: "2 dons de l'archétype Dévouement A (1/2)", status: 'unmet' }]);
+    expect(checkPrereqs(next, ctx([ded, aFeat('x1'), aFeat('x2')]), () => undefined)[0].status).toBe('met');
+});
+
+test('weapon and armor proficiency come from the class when built', () => {
+    const data = { ancestries: [elf], heritages: [], backgrounds: [acolyte], classes: [fighter], effects } as unknown as GameData;
+    const c = { ...newCharacter(), niveau: 5, origins: { ancestry: 'elf', background: 'aco', class: 'fig' }, weapons: [{ ...newWeapon(), category: 'martial' as const }] };
+    const built = builtCharacter({ ...c, armor: { category: 'heavy', itemBonus: 6, dexCap: 0, mastery: 'légendaire' } }, data);
+    expect(built.weapons[0].mastery).toBe('maître');
+    expect(built.armor.mastery).toBe('qualifié');
+    expect(armorClass(2, built.armor, 5)).toBe(10 + 0 + 7 + 6);
+    expect(armorClass(3, { category: 'light', itemBonus: 1, dexCap: null, mastery: 'expert' }, 1)).toBe(10 + 3 + 5 + 1);
 });
 
 test('builtCharacter derives the sheet only once a class is chosen', () => {
-    const data = { ancestries: [elf], heritages: [], backgrounds: [acolyte], classes: [fighter], feats: [] } as GameData;
+    const data = { ancestries: [elf], heritages: [], backgrounds: [acolyte], classes: [fighter], effects: {} } as unknown as GameData;
     const c = newCharacter();
     expect(builtCharacter(c, data).built).toBe(false);
-    const built = builtCharacter({ ...c, niveau: 3, origins: { ancestry: 'elf', background: 'aco', class: 'fig' }, saves: { volonte: { mastery: 'légendaire', bonusEquip: 1 } } }, data);
+    const built = builtCharacter({ ...c, niveau: 3, origins: { ancestry: 'elf', background: 'aco', class: 'fig' }, saves: { volonte: { mastery: 'légendaire', bonusEquip: 1 } }, skills: { 'bg:Connaissance du copiste': { mastery: 'inexpérimenté', bonusEquip: 2 } } }, data);
     expect(built.saves.volonte).toEqual({ mastery: 'expert', bonusEquip: 1 }); // rank from class, item bonus kept
-    expect(built.lores[0]).toMatchObject({ name: 'Scribing Lore', mastery: 'qualifié' });
+    expect(built.lores[0]).toMatchObject({ name: 'Connaissance du copiste', mastery: 'qualifié', bonusEquip: 2 });
     expect(built.maxHp).toBe(6 + (10 - 1) * 3); // elf CON flaw
 });

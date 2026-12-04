@@ -6,6 +6,7 @@ import { ModalHeader } from '../../../components/ModalHeader';
 import { Card, CardHeader } from '../../../components/ui/card';
 import { Chip } from '../../../components/ui/chip';
 import { Text } from '../../../components/ui/text';
+import { gameData } from '../../../data';
 import { useCharacters } from '../../../hooks/useCharacters';
 import { useOrigins } from '../../../hooks/useSheet';
 import { Build, skillList } from '../../../types/character';
@@ -26,7 +27,9 @@ export default function SkillsScreen() {
       <ScrollView contentContainerClassName="w-full max-w-[520px] self-center p-3 pb-10">
         {slot === 'initial'
           ? <Initial build={char.build} o={o} setSkills={setSkills} />
-          : <Increase build={char.build} o={o} level={Number(slot)} setSkills={setSkills} />}
+          : slot.startsWith('int-')
+            ? <IntTraining build={char.build} o={o} level={Number(slot.slice(4))} setSkills={setSkills} />
+            : <Increase build={char.build} o={o} level={Number(slot)} setSkills={setSkills} />}
       </ScrollView>
     </View>
   );
@@ -87,9 +90,32 @@ function Initial({ build, o, setSkills }: Props) {
   );
 }
 
+function IntTraining({ build, o, level, setSkills }: Props & { level: number }) {
+  const key = `int-${level}`;
+  const ranks = skillRanks({ ...build, skills: { ...build.skills, [key]: [] } }, o, level, gameData.effects);
+  const current = build.skills[key]?.[0];
+  return (
+    <>
+      <ModalHeader kicker={`Niveau ${level}`} title="Compétence (Intelligence +1)">
+        <Text className="mt-2 text-sm text-muted-foreground">
+          Ton modificateur d'Intelligence augmente : tu deviens qualifié dans une compétence de plus.
+        </Text>
+      </ModalHeader>
+      <Card>
+        <View className="flex-row flex-wrap gap-2">
+          {skillList.filter(s => !ranks[s.key] || current === s.key).map(s => (
+            <Chip key={s.key} label={s.label} selected={current === s.key}
+              onPress={() => setSkills(key, current === s.key ? [] : [s.key])} />
+          ))}
+        </View>
+      </Card>
+    </>
+  );
+}
+
 function Increase({ build, o, level, setSkills }: Props & { level: number }) {
   // Ranks just before this increase.
-  const ranks = skillRanks({ ...build, skills: { ...build.skills, [level]: [] } }, o, level);
+  const ranks = skillRanks({ ...build, skills: { ...build.skills, [level]: [] } }, o, level, gameData.effects);
   const current = build.skills[String(level)]?.[0];
   return (
     <>

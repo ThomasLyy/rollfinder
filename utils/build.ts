@@ -1,9 +1,11 @@
-// Character builder rules (PF2e Remaster): ability boosts, skill training and increases,
-// class proficiency progression, feat slots and prerequisites. Pure: game data is passed in.
-import type { Ancestry, Background, Feat, FeatCategory, Heritage, PfClass } from '../scripts/pf2-transform';
+// Character builder rules (PF2e Remaster): ability boosts, skill training and increases, class and feat
+// proficiency progression, feat slots, feat effects and prerequisites. Pure: game data is passed in.
+import type { Ancestry, Background, Feat, FeatCategory, FeatEffect, Heritage, PfClass, RankSteps } from '../scripts/pf2-transform';
 import { Build, Character, MasteryRank, masteryRanks, StatKey, skillList, statList } from '../types/character';
+import { proficiencyBonus } from './rules';
 
-export type GameData = { ancestries: Ancestry[]; heritages: Heritage[]; backgrounds: Background[]; classes: PfClass[]; feats: Feat[] };
+export type FeatEffects = Record<string, FeatEffect[]>; // feat id -> effects
+export type GameData = { ancestries: Ancestry[]; heritages: Heritage[]; backgrounds: Background[]; classes: PfClass[]; effects: FeatEffects };
 
 const STATS = statList.map(s => s.key);
 export const LEVEL_BOOSTS = [5, 10, 15, 20];
@@ -22,8 +24,8 @@ export function resolveOrigins(c: Character, d: GameData): Origins {
 // ---- Ability boosts -------------------------------------------------------------------------
 
 // Each slot lists the abilities it may boost; a boost source never boosts the same ability twice.
-export function boostSlots(source: string, o: Origins): StatKey[][] {
-    if (source === 'ancestry') return o.ancestry?.boosts ?? [];
+export function boostSlots(source: string, o: Origins, build: Build): StatKey[][] {
+    if (source === 'ancestry') return !o.ancestry ? [] : build.altAncestry ? [STATS, STATS] : o.ancestry.boosts;
     if (source === 'background') return o.background?.boosts ?? [];
     if (source === 'class') return o.cls ? [o.cls.keyAbility] : [];
     return [STATS, STATS, STATS, STATS]; // level 1 free boosts and levels 5/10/15/20
@@ -33,7 +35,7 @@ export function boostSlots(source: string, o: Origins): StatKey[][] {
 export function chosenBoosts(build: Build, source: string, o: Origins): (StatKey | null)[] {
     const picks = build.boosts[source] ?? [];
     const used = new Set<StatKey>();
-    return boostSlots(source, o).map((options, i) => {
+    return boostSlots(source, o, build).map((options, i) => {
         const k = options.length === 1 ? options[0] : picks[i];
         if (!k || !options.includes(k) || used.has(k)) return null;
         used.add(k);
@@ -48,7 +50,7 @@ export const boostSources = (level: number) =>
 export function abilityMods(build: Build, o: Origins, level: number) {
     const mods = Object.fromEntries(STATS.map(k => [k, 0])) as Record<StatKey, number>;
     const partial = new Set<StatKey>();
-    o.ancestry?.flaws.forEach(k => { mods[k] -= 1; });
+    if (!build.altAncestry) o.ancestry?.flaws.forEach(k => { mods[k] -= 1; });
     for (const source of boostSources(level)) {
         for (const k of chosenBoosts(build, source, o)) {
             if (!k) continue;
@@ -60,17 +62,104 @@ export function abilityMods(build: Build, o: Origins, level: number) {
     return { mods, partial };
 }
 
+// Remaster: when the INT modifier goes up, the character becomes trained in one more skill.
+export const intIncreasedAt = (build: Build, o: Origins, level: number) =>
+    LEVEL_BOOSTS.includes(level) && abilityMods(build, o, level).mods.INT > abilityMods(build, o, level - 1).mods.INT;
+
+// ---- Feat slots -----------------------------------------------------------------------------
+
+export const CATEGORY_ORDER: FeatCategory[] = ['ancestry', 'class', 'skill', 'general'];
+// level: highest feat level allowed; at: character level where the slot is gained (differs for bonus feats).
+export type FeatSlot = { key: string; category: FeatCategory; level: number; at: number; parent?: string };
+
+// "class-2", or "general-1-ancestry-5" for a bonus feat granted by the feat in slot ancestry-5.
+export function parseSlot(key: string): FeatSlot {
+    const [category, level, ...rest] = key.split('-');
+    const parent = rest.length ? rest.join('-') : undefined;
+    return { key, category: category as FeatCategory, level: Number(level), at: parent ? parseSlot(parent).at : Number(level), parent };
+}
+
+export function featSlots(cls: PfClass | undefined, level: number, build: Build, effects: FeatEffects): FeatSlot[] {
+    if (!cls) return [];
+    const base = CATEGORY_ORDER.flatMap(category =>
+        (cls.featLevels[category] ?? []).filter(l => l <= level).map(l => parseSlot(`${category}-${l}`)),
+    ).sort((a, b) => a.level - b.level || CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category));
+    // Bonus slots follow the feat that grants them (General Training, Natural Ambition…).
+    const expand = (s: FeatSlot, depth: number): FeatSlot[] => {
+        const grants = (effects[build.feats[s.key]] ?? []).filter(e => e.type === 'grantFeat');
+        return [s, ...(depth > 3 ? [] : grants.flatMap(e => expand(parseSlot(`${e.category}-${e.level}-${s.key}`), depth + 1)))];
+    };
+    return base.flatMap(s => expand(s, 0));
+}
+
+// Feats that fit a slot: right category and level; ancestry feats of the ancestry or heritage; class feats
+// of the class or an archetype; general slots also take skill feats.
+export function featsForSlot(slot: FeatSlot, o: Origins, feats: Feat[]): Feat[] {
+    const tags = [o.ancestry?.slug, o.heritage?.slug].filter(Boolean) as string[];
+    return feats.filter(f => {
+        if (f.level > slot.level) return false;
+        switch (slot.category) {
+            case 'ancestry': return f.category === 'ancestry' && f.traits.some(t => tags.includes(t));
+            case 'class': return f.category === 'class' && (f.traits.includes(o.cls?.slug ?? '-') || f.traits.includes('archetype'));
+            case 'skill': return f.category === 'skill';
+            case 'general': return f.category === 'general' || f.category === 'skill';
+        }
+    });
+}
+
+// ---- Feat effects ---------------------------------------------------------------------------
+
+export const stepsAt = (steps: RankSteps, level: number) => steps.find(([min]) => level >= min)?.[1] ?? 0;
+export const choiceKey = (slot: string, effect: number) => `${slot}#${effect}`;
+
+type TakenEffect = { slot: FeatSlot; effect: FeatEffect; index: number };
+
+// Effects of the feats taken in slots gained up to `level`.
+export function takenEffects(build: Build, o: Origins, effects: FeatEffects, level: number): TakenEffect[] {
+    return featSlots(o.cls, level, build, effects)
+        .filter(s => s.at <= level && build.feats[s.key])
+        .flatMap(slot => (effects[build.feats[slot.key]] ?? []).map((effect, index) => ({ slot, effect, index })));
+}
+
+// Rank upgrades from feats, by target (skill:<key>, perception, fortitude, attack:<cat>, defense:<cat>…).
+// Ranks scale with `level`; only feats gained by `upTo` count.
+function featRanks(build: Build, list: TakenEffect[], level: number, upTo = level): Record<string, number> {
+    const ranks: Record<string, number> = {};
+    for (const { slot, effect, index } of list) {
+        if (slot.at > upTo) continue;
+        let target: string | undefined;
+        if (effect.type === 'rank') target = effect.target;
+        else if (effect.type === 'rankChoice') {
+            const pick = build.choices[choiceKey(slot.key, index)];
+            if (pick && effect.options.includes(pick)) target = pick;
+        }
+        if (target && (effect.type === 'rank' || effect.type === 'rankChoice'))
+            ranks[target] = Math.max(ranks[target] ?? 0, stepsAt(effect.steps, level));
+    }
+    return ranks;
+}
+
 // ---- Proficiency ranks (0 untrained … 4 legendary) ------------------------------------------
 
 export const rankToMastery = (r: number): MasteryRank => masteryRanks[Math.max(0, Math.min(4, r))];
 const maxSkillRank = (level: number) => (level >= 15 ? 4 : level >= 7 ? 3 : 2);
+const ATTACKS = ['simple', 'martial', 'advanced', 'unarmed'];
+const DEFENSES = ['unarmored', 'light', 'medium', 'heavy'];
 
-export function classRanks(cls: PfClass | undefined, level: number) {
-    const r = { perception: cls?.perception ?? 0, fortitude: cls?.saves.fortitude ?? 0, reflex: cls?.saves.reflex ?? 0, will: cls?.saves.will ?? 0 };
+// Perception, saves, attack:<cat> and defense:<cat> ranks from the class, its features and feats.
+export function classRanks(cls: PfClass | undefined, level: number, fromFeats: Record<string, number> = {}): Record<string, number> {
+    const r: Record<string, number> = {
+        perception: cls?.perception ?? 0, fortitude: cls?.saves.fortitude ?? 0, reflex: cls?.saves.reflex ?? 0, will: cls?.saves.will ?? 0,
+    };
+    const attacks = (cls?.attacks ?? {}) as Record<string, unknown>;
+    ATTACKS.forEach(k => { r[`attack:${k}`] = typeof attacks[k] === 'number' ? (attacks[k] as number) : 0; });
+    DEFENSES.forEach(k => { r[`defense:${k}`] = cls?.defenses?.[k] ?? 0; });
+    const up = (key: string, v: number) => { if (key in r) r[key] = Math.max(r[key], v); };
     for (const f of cls?.features ?? []) {
         if (f.level > level) continue;
-        for (const key of Object.keys(r) as (keyof typeof r)[]) r[key] = Math.max(r[key], f.ranks[key] ?? 0);
+        for (const [k, v] of Object.entries(f.ranks)) up(ATTACKS.includes(k) ? `attack:${k}` : DEFENSES.includes(k) ? `defense:${k}` : k, v);
     }
+    Object.entries(fromFeats).forEach(([k, v]) => up(k, v));
     return r;
 }
 
@@ -96,57 +185,29 @@ export function freePicks(build: Build, o: Origins): string[] {
         .slice(0, freeSkillCount(build, o));
 }
 
-export function skillRanks(build: Build, o: Origins, level: number): Record<string, number> {
+// Skill ranks at a level, applying level by level: feats gained, INT-increase training, then the skill increase.
+export function skillRanks(build: Build, o: Origins, level: number, effects: FeatEffects = {}): Record<string, number> {
     const ranks: Record<string, number> = {};
-    const granted = grantedSkills(build, o);
-    granted.forEach(k => { ranks[k] = 1; });
-    freePicks(build, o).forEach(k => { ranks[k] = 1; });
-    for (const l of o.cls?.skillIncreaseLevels ?? []) {
-        const k = build.skills[String(l)]?.[0];
-        if (l > level || !k) continue;
-        const r = ranks[k] ?? 0;
-        if (r < maxSkillRank(l)) ranks[k] = r + 1;
+    [...grantedSkills(build, o), ...freePicks(build, o)].forEach(k => { ranks[k] = 1; });
+    const taken = takenEffects(build, o, effects, level);
+    for (let l = 1; l <= level; l++) {
+        const fromFeats = featRanks(build, taken.filter(t => t.slot.at === l), level);
+        for (const [target, r] of Object.entries(fromFeats)) {
+            if (target.startsWith('skill:')) ranks[target.slice(6)] = Math.max(ranks[target.slice(6)] ?? 0, r);
+        }
+        const intPick = build.skills[`int-${l}`]?.[0];
+        if (intPick && intIncreasedAt(build, o, l) && !ranks[intPick]) ranks[intPick] = 1;
+        const k = o.cls?.skillIncreaseLevels.includes(l) ? build.skills[String(l)]?.[0] : null;
+        if (k && (ranks[k] ?? 0) < maxSkillRank(l)) ranks[k] = (ranks[k] ?? 0) + 1;
     }
     return ranks;
 }
 
 export const canIncrease = (rank: number, level: number) => rank < maxSkillRank(level);
 
-// ---- Feats ----------------------------------------------------------------------------------
-
-export const CATEGORY_ORDER: FeatCategory[] = ['ancestry', 'class', 'skill', 'general'];
-export type FeatSlot = { key: string; category: FeatCategory; level: number };
-
-export function featSlots(cls: PfClass | undefined, level: number): FeatSlot[] {
-    if (!cls) return [];
-    return CATEGORY_ORDER.flatMap(category =>
-        (cls.featLevels[category] ?? []).filter(l => l <= level).map(l => ({ key: `${category}-${l}`, category, level: l })),
-    ).sort((a, b) => a.level - b.level || CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category));
-}
-
-export const parseSlot = (key: string): FeatSlot => {
-    const [category, level] = key.split('-');
-    return { key, category: category as FeatCategory, level: Number(level) };
-};
-
-// Feats that fit a slot: right category and level; ancestry feats of the ancestry or heritage; class feats
-// of the class or an archetype; general slots also take skill feats.
-export function featsForSlot(slot: FeatSlot, o: Origins, feats: Feat[]): Feat[] {
-    const tags = [o.ancestry?.slug, o.heritage?.slug].filter(Boolean) as string[];
-    return feats.filter(f => {
-        if (f.level > slot.level) return false;
-        switch (slot.category) {
-            case 'ancestry': return f.category === 'ancestry' && f.traits.some(t => tags.includes(t));
-            case 'class': return f.category === 'class' && (f.traits.includes(o.cls?.slug ?? '-') || f.traits.includes('archetype'));
-            case 'skill': return f.category === 'skill';
-            case 'general': return f.category === 'general' || f.category === 'skill';
-        }
-    });
-}
-
 // ---- Prerequisites --------------------------------------------------------------------------
 
-export type PrereqContext = { mods: Record<StatKey, number>; skills: Record<string, number>; featNames: Set<string> };
+export type PrereqContext = { mods: Record<StatKey, number>; skills: Record<string, number>; chosen: Feat[] };
 export type PrereqCheck = { text: string; status: 'met' | 'unmet' | 'unknown' };
 
 const RANK_WORDS: Record<string, number> = { trained: 1, expert: 2, master: 3, legendary: 4 };
@@ -181,7 +242,7 @@ export function checkPrereqPart(part: string, ctx: PrereqContext, frName: (en: s
         return { text: `${k} +${ability[2]}`, status: ctx.mods[k] >= Number(ability[2]) ? 'met' : 'unmet' };
     }
     const fr = frName(part.toLowerCase());
-    if (fr) return { text: fr, status: ctx.featNames.has(part.toLowerCase()) ? 'met' : 'unmet' };
+    if (fr) return { text: fr, status: ctx.chosen.some(f => f.nameEn.toLowerCase() === part.toLowerCase()) ? 'met' : 'unmet' };
     return { text: part, status: 'unknown' };
 }
 
@@ -201,25 +262,40 @@ export function splitPrereq(p: string): string[] {
     return parts;
 }
 
+// Archetype rule: before another dedication, take two other feats from each archetype already started.
+export function dedicationChecks(feat: Feat, chosen: Feat[]): PrereqCheck[] {
+    if (!feat.traits.includes('dedication')) return [];
+    return chosen
+        .filter(d => d.traits.includes('dedication') && d.id !== feat.id)
+        .map(d => {
+            const n = chosen.filter(f => f.id !== d.id && f.traits.includes('archetype')
+                && f.prerequisites.some(p => p.toLowerCase().includes(d.nameEn.toLowerCase()))).length;
+            return { text: `2 dons de l'archétype ${d.name} (${Math.min(n, 2)}/2)`, status: n >= 2 ? 'met' : 'unmet' } as PrereqCheck;
+        });
+}
+
 export function checkPrereqs(feat: Feat, ctx: PrereqContext, frName: (en: string) => string | undefined): PrereqCheck[] {
-    return feat.prerequisites.flatMap(splitPrereq).map(p => checkPrereqPart(p, ctx, frName));
+    return [...feat.prerequisites.flatMap(splitPrereq).map(p => checkPrereqPart(p, ctx, frName)), ...dedicationChecks(feat, ctx.chosen)];
 }
 
 export const prereqStatus = (checks: PrereqCheck[]): PrereqCheck['status'] =>
     checks.some(c => c.status === 'unmet') ? 'unmet' : checks.some(c => c.status === 'unknown') ? 'unknown' : 'met';
 
-// State used to check prerequisites for a slot: abilities and skills at that level, feats from earlier levels.
-export function prereqContext(c: Character, o: Origins, feats: Feat[], level: number): PrereqContext {
-    const featNames = new Set(
-        Object.entries(c.build.feats)
-            .filter(([key]) => parseSlot(key).level < level)
-            .map(([, id]) => feats.find(f => f.id === id)?.nameEn.toLowerCase())
-            .filter((n): n is string => !!n),
-    );
-    return { mods: abilityMods(c.build, o, level).mods, skills: skillRanks(c.build, o, level), featNames };
+// State used to check prerequisites for a slot: abilities and skills at that level, feats gained earlier.
+export function prereqContext(c: Character, o: Origins, feats: Feat[], effects: FeatEffects, slot: FeatSlot): PrereqContext {
+    const chosen = featSlots(o.cls, c.niveau, c.build, effects)
+        .filter(s => s.at < slot.at || (s.at === slot.at && s.key !== slot.key && s.key === slot.parent))
+        .map(s => feats.find(f => f.id === c.build.feats[s.key]))
+        .filter((f): f is Feat => !!f);
+    return { mods: abilityMods(c.build, o, slot.at).mods, skills: skillRanks(c.build, o, slot.at, effects), chosen };
 }
 
 // ---- The sheet as the builder computes it ---------------------------------------------------
+
+// Armor class: 10 + DEX (capped by the armor) + proficiency + item bonus.
+export function armorClass(dex: number, armor: Character['armor'], level: number): number {
+    return 10 + Math.min(dex, armor.dexCap ?? Infinity) + proficiencyBonus(armor.mastery, level) + armor.itemBonus;
+}
 
 // With a class chosen, the builder owns ability scores and ranks; item bonuses stay manual.
 export function builtCharacter(c: Character, d: GameData): Character & { built: boolean; maxHp?: number } {
@@ -227,9 +303,17 @@ export function builtCharacter(c: Character, d: GameData): Character & { built: 
     if (!o.cls) return { ...c, built: false };
     const level = c.niveau;
     const { mods } = abilityMods(c.build, o, level);
-    const ranks = classRanks(o.cls, level);
-    const skills = skillRanks(c.build, o, level);
+    const taken = takenEffects(c.build, o, d.effects, level);
+    const ranks = classRanks(o.cls, level, featRanks(c.build, taken, level));
+    const skills = skillRanks(c.build, o, level, d.effects);
     const withRank = (stored: { bonusEquip: number } | undefined, r: number) => ({ bonusEquip: stored?.bonusEquip ?? 0, mastery: rankToMastery(r) });
+    const featLores = taken.flatMap(({ slot, effect, index }) => {
+        const name = effect.type === 'lore' ? c.build.choices[choiceKey(slot.key, index)]?.trim() : '';
+        if (!name || effect.type !== 'lore') return [];
+        const id = `feat:${slot.key}`;
+        return [{ id, name, ...withRank(c.skills[id], stepsAt(effect.steps, level)) }];
+    });
+    const hpFromFeats = taken.reduce((sum, { effect }) => (effect.type === 'hp' ? sum + effect.perLevel * level + effect.flat : sum), 0);
     return {
         ...c,
         built: true,
@@ -238,9 +322,12 @@ export function builtCharacter(c: Character, d: GameData): Character & { built: 
         saves: { vigueur: withRank(c.saves.vigueur, ranks.fortitude), reflexes: withRank(c.saves.reflexes, ranks.reflex), volonte: withRank(c.saves.volonte, ranks.will) },
         skills: Object.fromEntries(skillList.map(s => [s.key, withRank(c.skills[s.key], skills[s.key] ?? 0)])),
         lores: [
-            ...(o.background?.lores ?? []).map(name => ({ id: `bg:${name}`, name, mastery: 'qualifié' as MasteryRank, bonusEquip: 0 })),
+            ...(o.background?.lores ?? []).map(name => ({ id: `bg:${name}`, name, ...withRank(c.skills[`bg:${name}`], 1) })),
+            ...featLores,
             ...c.lores,
         ],
-        maxHp: (o.ancestry?.hp ?? 0) + (o.cls.hp + mods.CON) * level,
+        weapons: c.weapons.map(w => ({ ...w, mastery: rankToMastery(ranks[`attack:${w.category}`] ?? 0) })),
+        armor: { ...c.armor, mastery: rankToMastery(ranks[`defense:${c.armor.category}`] ?? 0) },
+        maxHp: (o.ancestry?.hp ?? 0) + (o.cls.hp + mods.CON) * level + hpFromFeats,
     };
 }
