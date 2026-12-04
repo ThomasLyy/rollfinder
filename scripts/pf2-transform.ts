@@ -247,8 +247,12 @@ export function toClass(
                 features: o.grants.map(features).filter((g): g is ClassFeatureInfo => !!g).map(g => brief(g)),
             })),
         }))).filter(c => c.options.length > 0),
+        // Levels of Weapon Specialization and Greater Weapon Specialization (0 = never).
+        specialization: [/^(Psychic )?Weapon Specialization$/, /^Greater Weapon Specialization/]
+            .map(re => items.find(i => re.test(i.name))?.level ?? 0) as [number, number],
+        spellcasting: (s.spellcasting ?? 0) as number, // rank
         hp: s.hp as number,
-        keyAbility: (s.keyAbility?.value ?? []).map((k: string) => statKey[k]) as StatKey[],
+        keyAbility:(s.keyAbility?.value ?? []).map((k: string) => statKey[k]) as StatKey[],
         perception: s.perception as number, // rank: 0 untrained … 4 legendary
         saves: s.savingThrows as { fortitude: number; reflex: number; will: number },
         skills: (s.trainedSkills?.value ?? []).map((k: string) => skillKey[k] ?? k) as string[],

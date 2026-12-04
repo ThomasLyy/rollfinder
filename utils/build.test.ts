@@ -1,7 +1,7 @@
 import { expect, test } from '@jest/globals';
 import {
     abilityMods, armorClass, builtCharacter, checkPrereqs, chosenBoosts, classRanks, dropFeats, FeatEffects, featSlots, featsForSlot,
-    GameData, intIncreasedAt, Origins, parseSlot, PrereqContext, skillRanks, splitPrereq,
+    GameData, intIncreasedAt, Origins, parseSlot, PrereqContext, skillRanks, splitPrereq, weaponSpecialization,
 } from './build';
 import { Build, newCharacter, newWeapon } from '../types/character';
 import type { Ancestry, Background, Feat, PfClass } from '../scripts/pf2-transform';
@@ -158,6 +158,18 @@ test('weapon and armor proficiency come from the class when built', () => {
     expect(built.armor.mastery).toBe('qualifié');
     expect(armorClass(2, built.armor, 5)).toBe(10 + 0 + 7 + 6);
     expect(armorClass(3, { category: 'light', itemBonus: 1, dexCap: null, mastery: 'expert' }, 1)).toBe(10 + 3 + 5 + 1);
+});
+
+test('class DC and weapon specialization', () => {
+    const fig = { ...fighter, specialization: [7, 15], features: [...fighter.features, { level: 11, name: 'Expertise', ranks: { fighter: 2 } }] } as unknown as PfClass;
+    expect(weaponSpecialization(fig, 6, 3)).toBe(0);
+    expect(weaponSpecialization(fig, 7, 1)).toBe(0); // trained only
+    expect(weaponSpecialization(fig, 7, 3)).toBe(3);
+    expect(weaponSpecialization(fig, 15, 3)).toBe(6);
+    const data = { ancestries: [elf], heritages: [], backgrounds: [acolyte], classes: [fig], effects: {} } as unknown as GameData;
+    const c = (niveau: number) => builtCharacter({ ...newCharacter(), niveau, origins: { ancestry: 'elf', background: 'aco', class: 'fig' }, build: build({ boosts: { class: ['FOR'] } }) }, data);
+    expect(c(1).classDc).toBe(10 + 1 + 3);
+    expect(c(11).classDc).toBe(10 + 1 + 4 + 11);
 });
 
 test('builtCharacter derives the sheet only once a class is chosen', () => {

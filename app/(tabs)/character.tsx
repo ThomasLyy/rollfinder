@@ -97,6 +97,12 @@ export default function CharacterScreen() {
           </Pressable>
           <Chip label="Bouclier +2" selected={shieldUp} onPress={() => setShieldUp(v => !v)} accessibilityLabel="Bouclier levé, +2 à la CA" />
         </View>
+        {char.classDc !== undefined && (
+          <View className="mb-2 flex-row items-center justify-between rounded-md border border-border px-3 py-2">
+            <Text className="text-xs font-bold uppercase tracking-widest text-muted-foreground">DD de classe</Text>
+            <Text className="font-serif-bold text-lg tabular-nums">{char.classDc}</Text>
+          </View>
+        )}
         <CheckHeader />
         <CheckRow
           first

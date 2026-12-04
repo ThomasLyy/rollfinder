@@ -168,7 +168,9 @@ export default function WeaponScreen() {
           <View className="flex-row items-center justify-between">
             <View>
               <Text className="font-semibold">Bonus aux dégâts</Text>
-              <Text className="text-xs text-muted-foreground">Spécialisation, rage, etc.</Text>
+              <Text className="text-xs text-muted-foreground">
+                {weapon.specialization ? `Rage, etc. Spécialisation +${weapon.specialization} déjà comptée.` : 'Spécialisation, rage, etc.'}
+              </Text>
             </View>
             <Stepper value={weapon.damageBonus} min={-5} max={20} format={formatMod} label="Bonus aux dégâts" onChange={v => set({ damageBonus: v })} />
           </View>
