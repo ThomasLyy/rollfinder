@@ -1,26 +1,17 @@
-export interface DetailedRoll { value: number; sides: number; }
-export interface RollResult { total: number; rolls: DetailedRoll[]; }
-
-export type DiceType = 4 | 6 | 8 | 10 | 12 | 20 | 100;
+export const DICE = [4, 6, 8, 10, 12, 20, 100] as const;
+export type DiceType = (typeof DICE)[number];
 
 export interface DetailedRoll {
     value: number;
     sides: number;
 }
 
-export interface RollResult {
-    total: number;
-    rolls: DetailedRoll[];
-    modifier: number;
-    formula: string;
-}
-
-export interface HistoryEntry {
+// One shape for both the free roller and character-sheet checks.
+export interface RollEntry {
     id: string;
-    formula: string;
-    total: number;
+    timestamp: number;
+    label?: string;
     rolls: DetailedRoll[];
     modifier: number;
-    timestamp: number;
-    isNew: boolean;
+    total: number;
 }

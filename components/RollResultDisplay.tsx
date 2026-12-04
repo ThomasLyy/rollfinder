@@ -1,128 +1,58 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { RollEntry } from '../types/dice';
+import { formatFormula, formatMod, naturalResult } from '../utils/rules';
+import { colors, radius } from '../constants/theme';
 
-interface Props {
-    result?: {
-        total: number;
-        rolls: { value: number; sides: number }[];
-        modifier?: number;
-        formula?: string;
-        label?: string;
-    } | null;
-}
-
-export const RollResultDisplay: React.FC<Props> = ({ result }) => {
-    if (!result) return (
-        <View style={styles.empty}>
-        <Text style={styles.emptyText}>Aucun lancer effectué</Text>
-        </View>
-    );
-
-    // Groupe les résultats par type de dé
-    const rollsByDie: Record<number, number[]> = {};
-    result.rolls.forEach(r => {
-        if (!rollsByDie[r.sides]) rollsByDie[r.sides] = [];
-        rollsByDie[r.sides].push(r.value);
-    });
-
-    // Crée la formule affichée (ex : 2d8 + 1d10 + 5)
-    const dicePart = Object.entries(rollsByDie)
-        .sort((a, b) => Number(a[0]) - Number(b[0]))
-        .map(([sides, arr]) => `${arr.length}d${sides}`)
-        .join(' + ');
-
-    const modif = result.modifier || 0;
-    const formula = dicePart + (modif ? (modif > 0 ? ` + ${modif}` : ` - ${-modif}`) : '');
+export function RollResultDisplay({ result }: { result: RollEntry | null }) {
+    if (!result) {
+        return (
+            <View style={styles.empty}>
+                <Text style={styles.emptyText}>Choisis des dés, puis lance.</Text>
+            </View>
+        );
+    }
+    const nat = naturalResult(result.rolls);
+    const natColor = nat === 'crit' ? colors.crit : nat === 'fumble' ? colors.fumble : colors.ink;
 
     return (
-        <View style={styles.root}>
-        <Text style={styles.title}>
-            Résultat total : <Text style={styles.total}>{result.total}</Text>
-        </Text>
-        <Text style={styles.formula}>{formula}</Text>
-        <View style={{ marginTop: 4, alignSelf: 'center', width: '100%' }}>
-            {Object.entries(rollsByDie).sort((a, b) => Number(a[0]) - Number(b[0])).map(([sides, values]) => (
-            <Text key={sides} style={styles.decompLine}>
-                d{sides} : [<Text style={styles.diceValues}>{values.join(', ')}</Text>]
-            </Text>
-            ))}
-            {modif !== 0 && (
-            <Text style={styles.modifLine}>
-                Modificateur : <Text style={styles.modifValue}>{modif > 0 ? `+${modif}` : modif}</Text>
-            </Text>
+        <View style={styles.root} accessible accessibilityLiveRegion="polite"
+            accessibilityLabel={`${result.label ? result.label + ', ' : ''}total ${result.total}`}>
+            {result.label && <Text style={styles.label}>{result.label}</Text>}
+            <Text style={[styles.total, { color: natColor }]}>{result.total}</Text>
+            {nat && <Text style={[styles.nat, { color: natColor }]}>{nat === 'crit' ? '20 naturel' : '1 naturel'}</Text>}
+            <Text style={styles.formula}>{formatFormula(result.rolls, result.modifier)}</Text>
+            {result.rolls.length > 1 && (
+                <View style={styles.chips}>
+                    {result.rolls.map((r, i) => (
+                        <View key={i} style={styles.chip}>
+                            <Text style={styles.chipText}>
+                                {r.value}<Text style={styles.chipSides}> d{r.sides}</Text>
+                            </Text>
+                        </View>
+                    ))}
+                    {result.modifier !== 0 && (
+                        <View style={[styles.chip, styles.chipMod]}>
+                            <Text style={styles.chipText}>{formatMod(result.modifier)}</Text>
+                        </View>
+                    )}
+                </View>
             )}
         </View>
-        {result.label && (
-            <Text style={styles.label}>{result.label}</Text>
-        )}
-        </View>
     );
-};
+}
 
 const styles = StyleSheet.create({
-    root: {
-        alignItems: 'center',
-        width: '100%',
-        paddingVertical: 8,
-    },
-    title: {
-        fontWeight: '700',
-        fontSize: 18,
-        color: '#1e293b',
-        textAlign: 'center',
-    },
-    total: {
-        fontWeight: '800',
-        fontSize: 20,
-        color: '#2563eb',
-    },
-    formula: {
-        fontSize: 15,
-        color: '#334155',
-        marginTop: 8,
-        marginBottom: 2,
-        textAlign: 'center',
-        fontStyle: 'italic',
-        letterSpacing: 0.2,
-    },
-    decompLine: {
-        fontSize: 14,
-        color: '#475569',
-        marginBottom: 2,
-        textAlign: 'center',
-        fontVariant: ['tabular-nums'],
-        letterSpacing: 0.1,
-    },
-    diceValues: {
-        color: '#64748b',
-        fontWeight: '500',
-    },
-    modifLine: {
-        color: '#e11d48',
-        fontSize: 14,
-        fontWeight: '600',
-        marginTop: 2,
-        textAlign: 'center',
-    },
-    modifValue: {
-        color: '#e11d48',
-        fontWeight: '700',
-    },
-    label: {
-        fontSize: 13,
-        color: '#64748b',
-        marginTop: 3,
-        textAlign: 'center',
-    },
-    empty: {
-        minHeight: 48,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    emptyText: {
-        color: '#94a3b8',
-        fontStyle: 'italic',
-    }
+    root: { alignItems: 'center', paddingVertical: 4 },
+    label: { fontSize: 14, fontWeight: '600', color: colors.muted, marginBottom: 2 },
+    total: { fontSize: 56, fontWeight: '800', lineHeight: 62, fontVariant: ['tabular-nums'] },
+    nat: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 },
+    formula: { fontSize: 15, color: colors.muted, marginTop: 4 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 12, gap: 6 },
+    chip: { backgroundColor: colors.sunken, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 4 },
+    chipMod: { backgroundColor: colors.accentSoft },
+    chipText: { fontSize: 14, fontWeight: '600', color: colors.ink, fontVariant: ['tabular-nums'] },
+    chipSides: { fontSize: 11, fontWeight: '400', color: colors.muted },
+    empty: { minHeight: 96, alignItems: 'center', justifyContent: 'center' },
+    emptyText: { color: colors.faint, fontSize: 15 },
 });
-
-export default RollResultDisplay;
