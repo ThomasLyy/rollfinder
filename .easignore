@@ -1,0 +1,23 @@
+# EAS uploads with this file instead of .gitignore. Same rules, except data/generated/ is sent:
+# the app cannot bundle without it. It stays out of git (see .gitignore).
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+*.pem
+.env*.local
+*.tsbuildinfo
+.cache/

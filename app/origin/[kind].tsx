@@ -10,11 +10,10 @@ import { Text } from '../../components/ui/text';
 import { useCharacters } from '../../hooks/useCharacters';
 import { heritagesFor, OriginEntry, OriginKind, originLists, originTitles } from '../../data';
 import { dropFeats } from '../../utils/build';
-import { cn } from '../../lib/utils';
+import { cn, fold } from '../../lib/utils';
 import { colors } from '../../constants/theme';
 
 const rarityLabel: Record<string, string> = { uncommon: 'peu courant', rare: 'rare', unique: 'unique' };
-const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 export default function OriginScreen() {
   const insets = useSafeAreaInsets();

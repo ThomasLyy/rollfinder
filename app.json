@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "rollfinder",
+    "name": "Rollfinder",
     "slug": "rollfinder",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -17,6 +17,8 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.thomaslyy.rollfinder",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/rollfinder_icon.png",
         "backgroundColor": "#ffffff"
@@ -30,7 +32,8 @@
     },
     "plugins": [
       "expo-router",
-      "expo-web-browser"
+      "expo-font",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true
