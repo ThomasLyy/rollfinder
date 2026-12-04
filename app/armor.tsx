@@ -1,7 +1,9 @@
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import { ModalHeader } from '../components/ModalHeader';
+import { Button } from '../components/ui/button';
 import { Card, CardHeader } from '../components/ui/card';
 import { Segmented } from '../components/ui/segmented';
 import { Stepper } from '../components/ui/stepper';
@@ -36,6 +38,10 @@ export default function ArmorScreen() {
           </Text>
         </Card>
         <Card>
+          {a.name && <Text className="mb-2 font-serif-bold text-lg">{a.name}</Text>}
+          <Button variant="outline" className="mb-4" onPress={() => router.push({ pathname: '/equipment', params: { kind: 'armor' } })}>
+            <Text>Choisir dans la liste des armures</Text>
+          </Button>
           <Text className="mb-1.5 text-xs font-bold uppercase tracking-widest text-muted-foreground">Catégorie</Text>
           <Segmented options={categoryOptions} value={a.category} onChange={v => set({ category: v })} label="Catégorie d'armure" />
           <Text className="mb-1.5 mt-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">Maîtrise</Text>

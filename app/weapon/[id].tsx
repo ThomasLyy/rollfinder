@@ -108,6 +108,9 @@ export default function WeaponScreen() {
             <Input value={weapon.name} onChangeText={t => set({ name: t })} placeholder="ex. Épée longue +1" maxLength={40}
               accessibilityLabel="Nom de l'arme" />
           </Field>
+          <Button variant="outline" onPress={() => router.push({ pathname: '/equipment', params: { kind: 'weapon', id: weapon.id } })}>
+            <Text>Choisir dans la liste des armes</Text>
+          </Button>
         </Card>
 
         <Card>
