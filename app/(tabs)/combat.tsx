@@ -12,7 +12,7 @@ import { Text } from '../../components/ui/text';
 import { useCharacters } from '../../hooks/useCharacters';
 import { useSheet } from '../../hooks/useSheet';
 import { newWeapon, Weapon } from '../../types/character';
-import { checkModifier, damageText, formatMod, mapPenalty, rollDice, rollDie, weaponDamage } from '../../utils/rules';
+import { checkModifier, conditionPenalty, damageText, formatMod, mapPenalty, rollDice, rollDie, weaponDamage } from '../../utils/rules';
 import { colors } from '../../constants/theme';
 
 const attackOptions = [
@@ -54,7 +54,7 @@ export default function CombatScreen() {
 
       {char.weapons.map(w => (
         <WeaponCard key={w.id} weapon={w} attackNo={attackNo} niveau={char.niveau} str={char.stats.FOR}
-          atkStat={char.stats[w.stat]} roll={roll} />
+          atkStat={char.stats[w.stat] + conditionPenalty(char.play.conditions, w.stat, 'attack')} roll={roll} />
       ))}
 
       <Button variant="outline" onPress={addWeapon}>

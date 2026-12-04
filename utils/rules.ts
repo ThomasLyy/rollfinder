@@ -1,5 +1,5 @@
 import { DetailedRoll, RollEntry } from '../types/dice';
-import { MasteryRank, masteryBonus, masteryRanks, Weapon } from '../types/character';
+import { MasteryRank, masteryBonus, masteryRanks, PlayState, StatKey, Weapon } from '../types/character';
 
 // PF2e: proficiency = rank bonus + level, except untrained which adds neither.
 export function proficiencyBonus(mastery: MasteryRank, niveau: number): number {
@@ -8,6 +8,32 @@ export function proficiencyBonus(mastery: MasteryRank, niveau: number): number {
 
 export function checkModifier(stat: number, mastery: MasteryRank, niveau: number, bonusEquip: number): number {
     return stat + proficiencyBonus(mastery, niveau) + bonusEquip;
+}
+
+// ---- Conditions ------------------------------------------------------------------------------
+export const CONDITIONS = [
+    { key: 'frightened', label: 'Effrayé', valued: true }, { key: 'sickened', label: 'Nauséeux', valued: true },
+    { key: 'clumsy', label: 'Maladroit', valued: true }, { key: 'enfeebled', label: 'Affaibli', valued: true },
+    { key: 'drained', label: 'Drainé', valued: true }, { key: 'stupefied', label: 'Stupéfié', valued: true },
+    { key: 'off-guard', label: 'Pris au dépourvu', valued: false }, { key: 'prone', label: 'À terre', valued: false },
+    { key: 'dying', label: 'Mourant', valued: true }, { key: 'wounded', label: 'Blessé', valued: true },
+    { key: 'doomed', label: 'Condamné', valued: true },
+] as const;
+const STAT_CONDITION: Record<StatKey, string> = { FOR: 'enfeebled', DEX: 'clumsy', CON: 'drained', INT: 'stupefied', SAG: 'stupefied', CHA: 'stupefied' };
+
+// Penalty from conditions to a check (or to AC). Status penalties don't stack: only the worst applies.
+// Off-guard (and prone, which makes you off-guard) is −2 to AC; prone is −2 to attack rolls.
+export function conditionPenalty(cond: Record<string, number>, stat: StatKey | null, kind: 'check' | 'attack' | 'ac' = 'check'): number {
+    const status = Math.max(cond.frightened ?? 0, cond.sickened ?? 0, stat ? cond[STAT_CONDITION[stat]] ?? 0 : 0);
+    const circumstance = kind === 'ac' && (cond['off-guard'] || cond.prone) ? 2 : kind === 'attack' && cond.prone ? 2 : 0;
+    return 0 - status - circumstance;
+}
+
+// Damage (amount > 0) hits temporary HP first and stops at 0 HP; healing (amount < 0) stops at max HP.
+export function applyHp(play: PlayState, maxHp: number, amount: number): PlayState {
+    if (amount < 0) return { ...play, damage: Math.max(0, play.damage + amount) };
+    const fromTemp = Math.min(play.temp, amount);
+    return { ...play, temp: play.temp - fromTemp, damage: Math.min(maxHp, play.damage + amount - fromTemp) };
 }
 
 // Multiple attack penalty for the nth attack in a turn.

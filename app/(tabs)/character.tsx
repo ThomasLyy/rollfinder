@@ -13,8 +13,9 @@ import { Input } from '../../components/ui/input';
 import { Text } from '../../components/ui/text';
 import { useCharacters } from '../../hooks/useCharacters';
 import { useOrigins, useSheet } from '../../hooks/useSheet';
-import { Lore, newId, Proficiency, savesList, skillList, untrained } from '../../types/character';
-import { checkModifier, formatMod, rollDie } from '../../utils/rules';
+import { PlayCard } from '../../components/PlayCard';
+import { Lore, newId, Proficiency, savesList, skillList, StatKey, untrained } from '../../types/character';
+import { checkModifier, conditionPenalty, formatMod, rollDie } from '../../utils/rules';
 import { armorClass } from '../../utils/build';
 import { Chip } from '../../components/ui/chip';
 import { colors } from '../../constants/theme';
@@ -30,9 +31,12 @@ export default function CharacterScreen() {
   const [loreName, setLoreName] = useState('');
   const [shieldUp, setShieldUp] = useState(false); // Raise a Shield: not saved, it lasts a turn
   const { niveau, stats, built } = char;
-  const ac = armorClass(stats.DEX, char.armor, niveau);
+  const cond = char.play.conditions;
+  const ac = armorClass(stats.DEX, char.armor, niveau) + conditionPenalty(cond, 'DEX', 'ac');
+  const shieldBonus = char.shield?.bonus ?? 2;
 
-  const mod = (stat: number, p: Proficiency) => checkModifier(stat, p.mastery, niveau, p.bonusEquip);
+  // Checks include the penalties of the current conditions (frightened, clumsy…).
+  const mod = (stat: StatKey, p: Proficiency) => checkModifier(stats[stat], p.mastery, niveau, p.bonusEquip) + conditionPenalty(cond, stat);
   const check = (label: string, modifier: number) => roll(label, [{ sides: 20, value: rollDie(20) }], modifier);
   // In builder mode only the item bonus is stored from here; the rank comes from the builder.
   const patchIn = (field: 'saves' | 'skills', key: string, change: Partial<Proficiency>) =>
@@ -71,6 +75,8 @@ export default function CharacterScreen() {
         </Pressable>
       )}
 
+      <PlayCard />
+
       <Card>
         <CardHeader title="Caractéristiques" />
         <StatsSection
@@ -83,21 +89,19 @@ export default function CharacterScreen() {
       </Card>
 
       <Card>
-        <CardHeader
-          title="Défenses & sens"
-          right={char.maxHp !== undefined ? <Text className="font-serif-bold text-lg text-primary">PV {char.maxHp}</Text> : undefined}
-        />
+        <CardHeader title="Défenses & sens" />
         <View className="mb-2 flex-row items-center gap-2">
           <Pressable onPress={() => router.push('/armor')} accessibilityRole="button"
-            accessibilityLabel={`Classe d'armure ${ac + (shieldUp ? 2 : 0)}, configurer l'armure`}
+            accessibilityLabel={`Classe d'armure ${ac + (shieldUp ? shieldBonus : 0)}, configurer l'armure`}
             className="flex-1 flex-row items-center justify-between rounded-md border border-border bg-secondary px-3 py-2 active:bg-card">
             <View>
               <Text className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Classe d'armure</Text>
               <Text className="text-xs text-muted-foreground">{armorLabel[char.armor.category]} · {char.armor.mastery}</Text>
             </View>
-            <Text className="font-serif-xbold text-3xl tabular-nums">{ac + (shieldUp ? 2 : 0)}</Text>
+            <Text className="font-serif-xbold text-3xl tabular-nums">{ac + (shieldUp ? shieldBonus : 0)}</Text>
           </Pressable>
-          <Chip label="Bouclier +2" selected={shieldUp} onPress={() => setShieldUp(v => !v)} accessibilityLabel="Bouclier levé, +2 à la CA" />
+          <Chip label={`Bouclier +${shieldBonus}`} selected={shieldUp} onPress={() => setShieldUp(v => !v)}
+            accessibilityLabel={`Bouclier levé, +${shieldBonus} à la CA`} />
         </View>
         {ancestry && (
           <View className="mb-2 rounded-md border border-border px-3 py-2">
@@ -114,7 +118,7 @@ export default function CharacterScreen() {
         {char.classDc !== undefined && (
           <View className="mb-2 flex-row items-center justify-between rounded-md border border-border px-3 py-2">
             <Text className="text-xs font-bold uppercase tracking-widest text-muted-foreground">DD de classe</Text>
-            <Text className="font-serif-bold text-lg tabular-nums">{char.classDc}</Text>
+            <Text className="font-serif-bold text-lg tabular-nums">{char.classDc + conditionPenalty(cond, null)}</Text>
           </View>
         )}
         <CheckHeader />
@@ -124,14 +128,14 @@ export default function CharacterScreen() {
           subtitle={`SAG ${formatMod(stats.SAG)}`}
           value={char.perception}
           locked={built}
-          modifier={mod(stats.SAG, char.perception)}
+          modifier={mod('SAG', char.perception)}
           onChange={ch => update(c => ({ ...c, perception: { ...c.perception, ...ch } }))}
-          onRoll={() => check("Perception", mod(stats.SAG, char.perception))}
+          onRoll={() => check("Perception", mod('SAG', char.perception))}
           rollLabel="Perception"
         />
         {savesList.map(({ key, label, carac }) => {
           const p = char.saves[key] ?? untrained;
-          const m = mod(stats[carac], p);
+          const m = mod(carac, p);
           return (
             <CheckRow key={key} title={label} subtitle={`${carac} ${formatMod(stats[carac])}`} value={p} modifier={m} locked={built}
               onChange={c => patchIn('saves', key, c)} onRoll={() => check(label, m)} rollLabel={label} />
@@ -144,14 +148,14 @@ export default function CharacterScreen() {
         <CheckHeader />
         {skillList.map(({ key, label, carac }, i) => {
           const p = char.skills[key] ?? untrained;
-          const m = mod(stats[carac], p);
+          const m = mod(carac, p);
           return (
             <CheckRow key={key} first={i === 0} title={label} subtitle={`${carac} ${formatMod(stats[carac])}`} value={p} locked={built}
               modifier={m} onChange={c => patchIn('skills', key, c)} onRoll={() => check(label, m)} rollLabel={label} />
           );
         })}
         {char.lores.map(lore => {
-          const m = mod(stats.INT, lore);
+          const m = mod('INT', lore);
           const label = `Connaissance (${lore.name})`;
           // Lores from the background or a feat: rank from the builder, item bonus stored under their id in skills.
           const fromBackground = lore.id.startsWith('bg:') || lore.id.startsWith('feat:');

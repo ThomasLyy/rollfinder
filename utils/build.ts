@@ -397,7 +397,8 @@ export function builtCharacter(c: Character, d: GameData): Character & { built: 
             return { ...w, mastery: rankToMastery(r), specialization: weaponSpecialization(o.cls!, level, r) };
         }),
         armor: { ...c.armor, mastery: rankToMastery(ranks[`defense:${c.armor.category}`] ?? 0) },
-        maxHp: (o.ancestry?.hp ?? 0) + (o.cls.hp + mods.CON) * level + hpFromFeats,
+        // Drained lowers max HP by level × value.
+        maxHp: (o.ancestry?.hp ?? 0) + (o.cls.hp + mods.CON) * level + hpFromFeats - level * (c.play?.conditions.drained ?? 0),
         classDc: 10 + mods[chosenBoosts(c.build, 'class', o)[0] ?? o.cls.keyAbility[0] ?? 'FOR'] + proficiencyBonus(rankToMastery(ranks.classdc), level),
     };
 }

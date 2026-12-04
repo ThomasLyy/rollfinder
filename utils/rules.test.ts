@@ -1,5 +1,5 @@
 import { expect, test } from '@jest/globals';
-import { checkModifier, cycleMastery, damageStatMod, formatFormula, makeRollEntry, mapPenalty, naturalResult, rollDie, weaponDamage } from './rules';
+import { applyHp, checkModifier, conditionPenalty, cycleMastery, damageStatMod, formatFormula, makeRollEntry, mapPenalty, naturalResult, rollDie, weaponDamage } from './rules';
 import { newWeapon } from '../types/character';
 import { normalizeRoster } from '../hooks/useCharacters';
 
@@ -95,6 +95,21 @@ test('natural 20 / 1 only on a lone d20', () => {
     expect(naturalResult([{ sides: 20, value: 20 }])).toBe('crit');
     expect(naturalResult([{ sides: 20, value: 1 }])).toBe('fumble');
     expect(naturalResult([{ sides: 20, value: 20 }, { sides: 6, value: 1 }])).toBeNull();
+});
+
+test('condition penalties: worst status penalty only, off-guard on AC, prone on attacks', () => {
+    expect(conditionPenalty({ frightened: 2, sickened: 1 }, 'SAG')).toBe(-2);
+    expect(conditionPenalty({ frightened: 1, clumsy: 3 }, 'DEX')).toBe(-3);
+    expect(conditionPenalty({ clumsy: 3 }, 'FOR')).toBe(0);
+    expect(conditionPenalty({ prone: 1, frightened: 1 }, 'DEX', 'ac')).toBe(-3);
+    expect(conditionPenalty({ prone: 1 }, 'FOR', 'attack')).toBe(-2);
+});
+
+test('HP: damage eats temporary HP first, stays within 0..max', () => {
+    const p = { damage: 0, temp: 5, conditions: {}, maxHp: 10 };
+    expect(applyHp(p, 20, 8)).toMatchObject({ temp: 0, damage: 3 });
+    expect(applyHp(p, 20, 100).damage).toBe(20);
+    expect(applyHp({ ...p, damage: 4 }, 20, -10).damage).toBe(0);
 });
 
 test('rollDie stays in range', () => {
