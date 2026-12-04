@@ -18,6 +18,7 @@ export function normalizeRoster(saved: any): Roster {
         ? saved.characters.map((c: any) => ({
             ...newCharacter(), ...c,
             weapons: (c.weapons ?? []).map((w: any) => ({ ...newWeapon(), ...w })),
+            build: { boosts: {}, skills: {}, feats: {}, ...c.build },
         }))
         : [];
     if (!list.length) return initialRoster();

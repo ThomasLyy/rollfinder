@@ -10,9 +10,10 @@ interface Props {
     onNiveauChange: (n: number) => void;
     stats: Record<StatKey, number>;
     onStatChange: (key: StatKey, value: number) => void;
+    locked?: boolean; // values come from the builder
 }
 
-export function StatsSection({ niveau, onNiveauChange, stats, onStatChange }: Props) {
+export function StatsSection({ niveau, onNiveauChange, stats, onStatChange, locked }: Props) {
     return (
         <View>
             <View className="mb-2 flex-row items-center justify-between border-b border-border pb-3">
@@ -24,8 +25,10 @@ export function StatsSection({ niveau, onNiveauChange, stats, onStatChange }: Pr
                     <View key={key} className="w-1/3 items-center py-2">
                         <Text className="font-serif-bold text-base tracking-wider">{key}</Text>
                         <Text className="mb-1.5 text-[11px] text-muted-foreground">{label}</Text>
-                        <Stepper size="sm" value={stats[key]} min={-5} max={7} format={formatMod} label={label}
-                            onChange={v => onStatChange(key, v)} />
+                        {locked
+                            ? <Text className="font-serif-bold text-2xl tabular-nums" accessibilityLabel={`${label} ${formatMod(stats[key])}`}>{formatMod(stats[key])}</Text>
+                            : <Stepper size="sm" value={stats[key]} min={-5} max={7} format={formatMod} label={label}
+                                onChange={v => onStatChange(key, v)} />}
                     </View>
                 ))}
             </View>

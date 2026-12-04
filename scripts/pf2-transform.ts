@@ -68,9 +68,33 @@ export function toAncestry(doc: any, slug: string, fr?: Fr) {
     };
 }
 
-export function toHeritage(doc: any, fr?: Fr) {
-    return { ...common(doc, fr), ancestry: (doc.system.ancestry?.slug ?? null) as string | null }; // null = versatile heritage
+export function toHeritage(doc: any, slug: string, fr?: Fr) {
+    return { ...common(doc, fr), slug, ancestry: (doc.system.ancestry?.slug ?? null) as string | null }; // null = versatile heritage
 }
+
+export const FEAT_CATEGORIES = ['ancestry', 'class', 'skill', 'general'] as const;
+export type FeatCategory = (typeof FEAT_CATEGORIES)[number];
+
+export function toFeat(doc: any, fr?: Fr) {
+    const s = doc.system;
+    return {
+        ...common(doc, fr),
+        level: (s.level?.value ?? 1) as number,
+        category: s.category as FeatCategory,
+        traits: (s.traits?.value ?? []) as string[],
+        prerequisites: (s.prerequisites?.value ?? []).map((p: any) => String(p.value).trim()).filter(Boolean) as string[],
+    };
+}
+
+// Class feature: its French name and the proficiency ranks it raises (perception, fortitude, martial, …).
+export function toClassFeature(doc: any, fr?: Fr) {
+    const prof = doc.system.subfeatures?.proficiencies ?? {};
+    return {
+        name: fr?.name || (doc.name as string),
+        ranks: Object.fromEntries(Object.entries(prof).map(([k, v]: [string, any]) => [k, v.rank as number])) as Record<string, number>,
+    };
+}
+export type ClassFeatureInfo = ReturnType<typeof toClassFeature>;
 
 export function toBackground(doc: any, fr?: Fr) {
     const s = doc.system;
@@ -83,10 +107,26 @@ export function toBackground(doc: any, fr?: Fr) {
     };
 }
 
-export function toClass(doc: any, fr?: Fr) {
+// Fighter-style "Acrobatics or Athletics" picks are ChoiceSet rules whose choices are all skills.
+const skillChoiceSets = (rules: any[] = []): string[][] =>
+    rules
+        .filter(r => r.key === 'ChoiceSet' && Array.isArray(r.choices) && r.choices.length > 1)
+        .map(r => r.choices.map((c: any) => c.value))
+        .filter((vals: any[]) => vals.every(v => typeof v === 'string' && skillKey[v]))
+        .map((vals: string[]) => vals.map(v => skillKey[v]));
+
+// features: class-feature lookup by Foundry id or English name (class items reference either).
+export function toClass(doc: any, slug: string, fr?: Fr, features: (ref: string) => ClassFeatureInfo | undefined = () => undefined) {
     const s = doc.system;
     return {
-        ...common(doc, fr),
+        ...common(doc, fr), slug,
+        skillChoices: skillChoiceSets(s.rules),
+        features: Object.values(s.items ?? {})
+            .map((i: any) => {
+                const f = features(String(i.uuid ?? '').split('.').pop() ?? '');
+                return { level: i.level as number, name: f?.name ?? (i.name as string), ranks: f?.ranks ?? {} };
+            })
+            .sort((a, b) => a.level - b.level),
         hp: s.hp as number,
         keyAbility: (s.keyAbility?.value ?? []).map((k: string) => statKey[k]) as StatKey[],
         perception: s.perception as number, // rank: 0 untrained … 4 legendary
@@ -108,3 +148,4 @@ export type Ancestry = ReturnType<typeof toAncestry>;
 export type Heritage = ReturnType<typeof toHeritage>;
 export type Background = ReturnType<typeof toBackground>;
 export type PfClass = ReturnType<typeof toClass>;
+export type Feat = ReturnType<typeof toFeat>;

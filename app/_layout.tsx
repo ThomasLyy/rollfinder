@@ -27,6 +27,9 @@ export default function RootLayout() {
         <Stack.Screen name="characters" options={{ presentation: 'modal' }} />
         <Stack.Screen name="weapon/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="origin/[kind]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="build/boosts/[source]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="build/skills/[slot]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="build/feat/[slot]" options={{ presentation: 'modal' }} />
       </Stack>
     </CharactersProvider>
   );

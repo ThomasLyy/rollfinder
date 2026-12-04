@@ -9,6 +9,7 @@ import { Segmented } from '../../components/ui/segmented';
 import { Stepper } from '../../components/ui/stepper';
 import { Text } from '../../components/ui/text';
 import { useCharacters } from '../../hooks/useCharacters';
+import { useSheet } from '../../hooks/useSheet';
 import { DAMAGE_DICE, damageTypes, masteryRanks, Weapon } from '../../types/character';
 import { checkModifier, damageText, formatMod, weaponDamage } from '../../utils/rules';
 
@@ -52,7 +53,8 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 export default function WeaponScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { active: char, update } = useCharacters();
+  const { update } = useCharacters();
+  const char = useSheet();
   const weapon = char.weapons.find(w => w.id === id);
 
   const [confirmDelete, setConfirmDelete] = useState(false);

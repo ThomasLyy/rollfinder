@@ -53,11 +53,20 @@ export type Weapon = Proficiency & {
     backstabber: boolean;     // traître
 };
 
+// Builder choices. Keys: boost source ('ancestry' | 'background' | 'class' | '1' | '5' | '10' | '15' | '20'),
+// skill pick ('choice' | 'free' | '<level>' for a skill increase), feat slot ('<category>-<level>').
+export type Build = {
+    boosts: Record<string, (StatKey | null)[]>;
+    skills: Record<string, (string | null)[]>;
+    feats: Record<string, string>;
+};
+
 export type Character = {
     id: string;
     name: string;
     niveau: number;
     origins: { ancestry?: string; heritage?: string; background?: string; class?: string }; // game-data ids
+    build: Build;
     stats: Record<StatKey, number>;
     perception: Proficiency;
     saves: Record<string, Proficiency>;
@@ -99,6 +108,7 @@ export const newCharacter = (name = "Nouveau personnage"): Character => ({
     name,
     niveau: 1,
     origins: {},
+    build: { boosts: {}, skills: {}, feats: {} },
     stats: { FOR: 0, DEX: 0, CON: 0, INT: 0, SAG: 0, CHA: 0 },
     perception: { ...untrained },
     saves: {},
