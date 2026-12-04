@@ -76,7 +76,7 @@ export function weaponDamage(
 ): { count: number; die: number; modifier: number; extra: { count: number; die: number }[] } {
     let die: number = twoHanded && w.twoHand ? w.twoHand : w.die;
     if (crit && w.fatal) die = w.fatal; // fatal: the weapon's dice become the fatal die
-    let modifier = damageStatMod(w.damageStat, str) + w.damageBonus;
+    let modifier = damageStatMod(w.damageStat, str) + w.damageBonus + (w.specialization ?? 0);
     if (w.forceful && attackNo > 1) modifier += (attackNo === 2 ? 1 : 2) * w.diceCount;
     if (w.backstabber && offGuard) modifier += w.diceCount >= 3 ? 2 : 1; // +2 with greater striking
     const extra: { count: number; die: number }[] = [];

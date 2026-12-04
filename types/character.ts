@@ -44,7 +44,8 @@ export type Weapon = Proficiency & {
     diceCount: number;        // 1, or 2-4 with striking runes
     die: DamageDie;
     damageStat: DamageStat;
-    damageBonus: number;      // specialization, etc.
+    damageBonus: number;      // rage, etc.
+    specialization?: number;  // weapon specialization damage, set by the builder (never stored)
     damageType: DamageType;
     // Damage traits; 0 = trait absent.
     twoHand: 0 | DamageDie;   // deux mains dX

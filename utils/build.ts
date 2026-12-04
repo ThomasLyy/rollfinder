@@ -195,6 +195,7 @@ const DEFENSES: readonly string[] = armorCategories;
 export function classRanks(cls: PfClass | undefined, level: number, fromFeats: Record<string, number> = {}, build?: Build): Record<string, number> {
     const r: Record<string, number> = {
         perception: cls?.perception ?? 0, fortitude: cls?.saves.fortitude ?? 0, reflex: cls?.saves.reflex ?? 0, will: cls?.saves.will ?? 0,
+        classdc: cls ? 1 : 0, spellcasting: cls?.spellcasting ?? 0,
     };
     const attacks = (cls?.attacks ?? {}) as Record<string, unknown>;
     ATTACKS.forEach(k => { r[`attack:${k}`] = typeof attacks[k] === 'number' ? (attacks[k] as number) : 0; });
@@ -203,7 +204,8 @@ export function classRanks(cls: PfClass | undefined, level: number, fromFeats: R
     const options = build ? chosenOptions(cls, build, level).flatMap(({ choice, option }) => [{ ...option, level: choice.level }, ...option.features]) : [];
     for (const f of [...(cls?.features ?? []), ...options]) {
         if (f.level > level) continue;
-        for (const [k, v] of Object.entries(f.ranks)) up(ATTACKS.includes(k) ? `attack:${k}` : DEFENSES.includes(k) ? `defense:${k}` : k, v);
+        // Features key the class DC by the class slug ("fighter": 2 = expert).
+        for (const [k, v] of Object.entries(f.ranks)) up(ATTACKS.includes(k) ? `attack:${k}` : DEFENSES.includes(k) ? `defense:${k}` : k === cls?.slug ? 'classdc' : k, v);
     }
     Object.entries(fromFeats).forEach(([k, v]) => up(k, v));
     return r;
@@ -340,7 +342,7 @@ export function armorClass(dex: number, armor: Character['armor'], level: number
 }
 
 // With a class chosen, the builder owns ability scores and ranks; item bonuses stay manual.
-export function builtCharacter(c: Character, d: GameData): Character & { built: boolean; maxHp?: number } {
+export function builtCharacter(c: Character, d: GameData): Character & { built: boolean; maxHp?: number; classDc?: number } {
     const o = resolveOrigins(c, d);
     if (!o.cls) return { ...c, built: false };
     const level = c.niveau;
@@ -368,8 +370,19 @@ export function builtCharacter(c: Character, d: GameData): Character & { built: 
             ...featLores,
             ...c.lores,
         ],
-        weapons: c.weapons.map(w => ({ ...w, mastery: rankToMastery(ranks[`attack:${w.category}`] ?? 0) })),
+        weapons: c.weapons.map(w => {
+            const r = ranks[`attack:${w.category}`] ?? 0;
+            return { ...w, mastery: rankToMastery(r), specialization: weaponSpecialization(o.cls!, level, r) };
+        }),
         armor: { ...c.armor, mastery: rankToMastery(ranks[`defense:${c.armor.category}`] ?? 0) },
         maxHp: (o.ancestry?.hp ?? 0) + (o.cls.hp + mods.CON) * level + hpFromFeats,
+        classDc: 10 + mods[chosenBoosts(c.build, 'class', o)[0] ?? o.cls.keyAbility[0] ?? 'FOR'] + proficiencyBonus(rankToMastery(ranks.classdc), level),
     };
+}
+
+// Weapon specialization: +2/+3/+4 damage at expert/master/legendary, doubled by the greater feature.
+export function weaponSpecialization(cls: PfClass, level: number, rank: number): number {
+    const [ws, gws] = cls.specialization ?? [0, 0];
+    if (!ws || level < ws || rank < 2) return 0;
+    return rank * (gws && level >= gws ? 2 : 1);
 }
