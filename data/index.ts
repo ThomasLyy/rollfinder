@@ -30,8 +30,8 @@ export function useFeats(): Feat[] | undefined {
     return feats;
 }
 
-// Effects by id: feats, plus class features and class options (they hold their own).
-const classEffects = classes.flatMap(c => [...c.features, ...c.choices.flatMap(ch => ch.options)])
+// Effects by id: feats, plus heritages, class features and class options (they hold their own).
+const classEffects = [...heritages, ...classes.flatMap(c => [...c.features, ...c.choices.flatMap(ch => ch.options)])]
     .filter(f => f.effects.length).map(f => [f.id, f.effects]);
 export const gameData: GameData = {
     ancestries, heritages, backgrounds, classes,

@@ -67,9 +67,12 @@ for (const { doc, fr } of readPack('class-features', false).sort((a, b) => Numbe
 const feats = byName(readPack('feats').filter(d => (FEAT_CATEGORIES as readonly string[]).includes(d.doc.system.category)).map(d => toFeat(d.doc, d.fr)));
 const featIds = new Map(feats.flatMap(f => [[f.id, f.id], [f.nameEn, f.id]]));
 
+const frUi = JSON.parse(readFileSync(join(SOURCES.fr.dir, 'lang/fr.json'), 'utf8')).PF2E ?? {};
+const frLanguage = (slug: string) => frUi.Actor?.Creature?.Language?.[slug] ?? slug;
+
 const out = {
-    ancestries: byName(readPack('ancestries').map(d => toAncestry(d.doc, d.slug, d.fr))),
-    heritages: byName(readPack('heritages').map(d => toHeritage(d.doc, d.slug, d.fr))),
+    ancestries: byName(readPack('ancestries').map(d => toAncestry(d.doc, d.slug, d.fr, frLanguage))),
+    heritages: byName(readPack('heritages').map(d => toHeritage(d.doc, d.slug, d.fr, ref => featIds.get(ref)))),
     backgrounds: byName(readPack('backgrounds').map(d => toBackground(d.doc, d.fr, ref => featIds.get(ref)))),
     classes: byName(readPack('classes').map(d => toClass(d.doc, d.slug, d.fr, ref => features.get(ref),
         tag => byName([...(byTag.get(tag)?.values() ?? [])])))),
@@ -83,6 +86,5 @@ for (const [name, list] of Object.entries(out)) {
 }
 // Small files the sheet needs at startup, so the full feat list can load lazily.
 writeFileSync(join(OUT, 'feat-effects.json'), JSON.stringify(Object.fromEntries(out.feats.filter(f => f.effects.length).map(f => [f.id, f.effects]))));
-const frUi = JSON.parse(readFileSync(join(SOURCES.fr.dir, 'lang/fr.json'), 'utf8')).PF2E ?? {};
 const traitSlugs = new Set(out.feats.flatMap(f => f.traits));
 writeFileSync(join(OUT, 'traits.json'), JSON.stringify(Object.fromEntries([...traitSlugs].flatMap(t => frUi[traitKey(t)] ? [[t, frUi[traitKey(t)]]] : []))));

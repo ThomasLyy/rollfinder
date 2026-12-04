@@ -19,7 +19,9 @@ import { armorClass } from '../../utils/build';
 import { Chip } from '../../components/ui/chip';
 import { colors } from '../../constants/theme';
 
-const armorLabel = { unarmored: 'Sans armure', light: 'Armure légère', medium: 'Armure intermédiaire', heavy: 'Armure lourde' };
+const sizeLabel: Record<string, string> = { tiny: 'très petite', sm: 'petite', med: 'moyenne', lg: 'grande' };
+const visionLabel: Record<string, string> = { 'low-light-vision': 'Vision nocturne', darkvision: 'Vision dans le noir' };
+const armorLabel ={ unarmored: 'Sans armure', light: 'Armure légère', medium: 'Armure intermédiaire', heavy: 'Armure lourde' };
 
 export default function CharacterScreen() {
   const { update, roll, lastRoll } = useCharacters();
@@ -97,6 +99,18 @@ export default function CharacterScreen() {
           </Pressable>
           <Chip label="Bouclier +2" selected={shieldUp} onPress={() => setShieldUp(v => !v)} accessibilityLabel="Bouclier levé, +2 à la CA" />
         </View>
+        {ancestry && (
+          <View className="mb-2 rounded-md border border-border px-3 py-2">
+            <Text className="text-sm">
+              Vitesse {(ancestry.speed * 0.3).toLocaleString('fr-FR')} m · Taille {sizeLabel[ancestry.size] ?? ancestry.size}
+              {visionLabel[ancestry.vision] ? ` · ${visionLabel[ancestry.vision]}` : ''}
+            </Text>
+            <Text className="text-xs text-muted-foreground">
+              Langues : {ancestry.languages.join(', ')}
+              {ancestry.extraLanguages + Math.max(0, stats.INT) > 0 ? ` (+${ancestry.extraLanguages + Math.max(0, stats.INT)} au choix)` : ''}
+            </Text>
+          </View>
+        )}
         {char.classDc !== undefined && (
           <View className="mb-2 flex-row items-center justify-between rounded-md border border-border px-3 py-2">
             <Text className="text-xs font-bold uppercase tracking-widest text-muted-foreground">DD de classe</Text>

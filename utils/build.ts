@@ -78,7 +78,7 @@ export const featTitle: Record<FeatCategory, string> = {
 
 // A new ancestry, background or class makes its old feats and options invalid: drop them, the bonus feats
 // they granted, and their choices.
-export function dropFeats(build: Build, category: 'ancestry' | 'background' | 'class'): Build {
+export function dropFeats(build: Build, category: 'ancestry' | 'heritage' | 'background' | 'class'): Build {
     const gone = (key: string) => key.split('#')[0].split('-').includes(category);
     const keep = <T,>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([k]) => !gone(k)));
     return { ...build, feats: keep(build.feats), choices: keep(build.choices) };
@@ -111,6 +111,8 @@ export function featSlots(o: Origins, level: number, build: Build, effects: Feat
     if (!cls) return [];
     const fixed = (key: string, category: FeatCategory, at: number, id: string): FeatSlot => ({ key, category, level: at, at, fixed: id });
     const granted = [
+        ...(o.heritage ? [fixed('heritage', 'ancestry', 1, o.heritage.id)] : []), // its own effects (Skilled Human…)
+        ...(o.heritage?.feats ?? []).map((id, i) => fixed(`heritage-${i}`, 'ancestry', 1, id)),
         ...(o.background?.feats ?? []).map((id, i) => fixed(`background-${i}`, 'skill', 1, id)),
         ...cls.features.flatMap((f, i) => (f.effects?.length && f.level <= level ? [fixed(`class-feature-${i}`, 'class', f.level, f.id)] : [])),
         ...chosenOptions(cls, build, level).map(({ choice, option }) => fixed(classChoiceKey(choice), 'class', choice.level, option.id)),
@@ -128,7 +130,7 @@ export function featSlots(o: Origins, level: number, build: Build, effects: Feat
 }
 // Name of a class feature or class option by id.
 export const grantedName = (o: Origins, id: string) =>
-    [...(o.cls?.features ?? []), ...(o.cls?.choices ?? []).flatMap(c => c.options)].find(f => f.id === id)?.name;
+    [...(o.heritage ? [o.heritage] : []), ...(o.cls?.features ?? []),...(o.cls?.choices ?? []).flatMap(c => c.options)].find(f => f.id === id)?.name;
 export const findSlot =(o: Origins, level: number, build: Build, effects: FeatEffects, key: string) =>
     featSlots(o, level, build, effects).find(s => s.key === key);
 

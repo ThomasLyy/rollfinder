@@ -89,12 +89,12 @@ export default function BuildScreen() {
       if (slot && option) choiceRows(slot, option.name);
     }
     for (const slot of slots.filter(s => s.at === level)) {
-      if (slot.key.startsWith('class-feature-')) { choiceRows(slot, grantedName(o, slot.fixed!)); continue; }
+      if (slot.key.startsWith('class-feature-') || slot.key === 'heritage') { choiceRows(slot, grantedName(o, slot.fixed!)); continue; }
       if (slot.fixed && slot.category === 'class') continue; // class option: listed above
       const feat = feats.find(f => f.id === slotFeat(build, slot));
       rows.push({
         key: slot.key,
-        title: slot.fixed ? "Don d'historique" : `${featTitle[slot.category]}${slot.parent ? ` (bonus, niv. ${slot.level})` : ''}`,
+        title: slot.fixed ? (slot.key.startsWith('heritage') ? "Don d'héritage" : "Don d'historique") :`${featTitle[slot.category]}${slot.parent ? ` (bonus, niv. ${slot.level})` : ''}`,
         value: feat?.name, done: !!slotFeat(build, slot), indent: !!slot.parent,
         href: slot.fixed ? undefined : { pathname: '/build/feat/[slot]', params: { slot: slot.key } },
       });

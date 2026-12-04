@@ -63,19 +63,32 @@ const common = (doc: any, fr: Fr | undefined) => ({
 
 export const isRemaster = (doc: any) => doc.system?.publication?.remaster === true;
 
-export function toAncestry(doc: any, slug: string, fr?: Fr) {
+// language: French name of a language slug.
+export function toAncestry(doc: any, slug: string, fr?: Fr, language: (slug: string) => string = l => l) {
     const s = doc.system;
     return {
         ...common(doc, fr), slug,
         hp: s.hp as number, speed: s.speed as number,
+        size: (s.size ?? 'med') as string,     // tiny, sm, med, lg
+        vision: (s.vision ?? 'normal') as string, // normal, low-light-vision, darkvision
+        languages: ((s.languages?.value ?? []) as string[]).map(language),
+        extraLanguages: (s.additionalLanguages?.count ?? 0) as number, // plus the INT modifier
         boosts: boostList(s.boosts), // a slot with all 6 abilities is a free boost
         flaws: boostList(s.flaws).flat(),
         traits: (s.traits?.value ?? []) as string[],
     };
 }
 
-export function toHeritage(doc: any, slug: string, fr?: Fr) {
-    return { ...common(doc, fr), slug, ancestry: (doc.system.ancestry?.slug ?? null) as string | null }; // null = versatile heritage
+// feats: feat id by Foundry reference (id or English name).
+export function toHeritage(doc: any, slug: string, fr?: Fr, feats: (ref: string) => string | undefined = () => undefined) {
+    return {
+        ...common(doc, fr), slug,
+        ancestry: (doc.system.ancestry?.slug ?? null) as string | null, // null = versatile heritage
+        effects: featEffects(doc),
+        // Feats it always grants (GrantItem of a fixed feat, not a choice).
+        feats: (doc.system.rules ?? []).filter((r: any) => r.key === 'GrantItem' && !r.predicate && !flagOf(String(r.uuid)))
+            .map((r: any) => feats(refName(r.uuid))).filter((id: string | undefined): id is string => !!id) as string[],
+    };
 }
 
 export const FEAT_CATEGORIES = ['ancestry', 'class', 'skill', 'general'] as const;

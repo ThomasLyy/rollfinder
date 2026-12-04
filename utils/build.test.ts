@@ -4,11 +4,11 @@ import {
     GameData, intIncreasedAt, Origins, parseSlot, PrereqContext, skillRanks, splitPrereq, weaponSpecialization,
 } from './build';
 import { Build, newCharacter, newWeapon } from '../types/character';
-import type { Ancestry, Background, Feat, PfClass } from '../scripts/pf2-transform';
+import type { Ancestry, Background, Feat, Heritage, PfClass } from '../scripts/pf2-transform';
 
 const ALL = ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA'] as const;
 const base = { name: '', nameEn: '', rarity: 'common', source: '', description: '' };
-const elf = { ...base, id: 'elf', slug: 'elf', hp: 6, speed: 30, boosts: [['DEX'], ['INT'], [...ALL]], flaws: ['CON'], traits: [] } as Ancestry;
+const elf = { ...base, id: 'elf', slug: 'elf', hp: 6, speed: 30, boosts: [['DEX'], ['INT'], [...ALL]], flaws: ['CON'], traits: [], size: 'med', vision: 'low-light-vision', languages: [], extraLanguages: 0 } as Ancestry;
 const acolyte = { ...base, id: 'aco', boosts: [['INT', 'SAG'], [...ALL]], skills: ['religion'], lores: ['Connaissance du copiste'], feats: [] } as Background;
 const fighter = {
     ...base, id: 'fig', slug: 'fighter', hp: 10, keyAbility: ['FOR', 'DEX'], perception: 2, saves: { fortitude: 2, reflex: 2, will: 1 },
@@ -158,6 +158,16 @@ test('weapon and armor proficiency come from the class when built', () => {
     expect(built.armor.mastery).toBe('qualifié');
     expect(armorClass(2, built.armor, 5)).toBe(10 + 0 + 7 + 6);
     expect(armorClass(3, { category: 'light', itemBonus: 1, dexCap: null, mastery: 'expert' }, 1)).toBe(10 + 3 + 5 + 1);
+});
+
+test('heritage: its own choices, bonus feat and granted feats; dropped on change', () => {
+    const skilled = { ...base, id: 'sk', slug: 'skilled-human', ancestry: 'human', effects: [], feats: ['glare'] } as unknown as Heritage;
+    const fx: FeatEffects = { sk: [{ type: 'rankChoice', options: ['skill:nature'], steps: [[5, 2], [0, 1]] }, { type: 'grantFeat', category: 'general', level: 1 }] };
+    const b = build({ choices: { 'heritage#0': 'skill:nature' }, feats: { 'general-1-heritage': 'tough' } });
+    const oo: Origins = { ...o, heritage: skilled };
+    expect(featSlots(oo, 1, b, fx).map(s => s.key).slice(0, 3)).toEqual(['heritage', 'general-1-heritage', 'heritage-0']);
+    expect(skillRanks(b, oo, 5, fx).nature).toBe(2);
+    expect(dropFeats(b, 'heritage')).toMatchObject({ feats: {}, choices: {} });
 });
 
 test('class DC and weapon specialization', () => {
