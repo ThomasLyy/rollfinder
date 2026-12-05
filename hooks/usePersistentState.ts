@@ -8,14 +8,16 @@ export function usePersistentState<T>(key: string, initial: () => T, merge: (sav
 
     useEffect(() => {
         AsyncStorage.getItem(key)
-            .then(raw => {
-                if (raw == null) return;
-                try { setValue(merge(JSON.parse(raw))); }
-                // Unreadable data: keep a copy before the first change saves the defaults over it.
-                catch { return AsyncStorage.setItem(`${key}:backup`, raw); }
+            .then(async raw => {
+                if (raw != null) {
+                    try { setValue(merge(JSON.parse(raw))); }
+                    // Unreadable data: keep a copy before the first change saves the defaults over it.
+                    catch { await AsyncStorage.setItem(`${key}:backup`, raw); }
+                }
+                loaded.current = true;
             })
-            .catch(() => {}) // unavailable storage: keep defaults
-            .finally(() => { loaded.current = true; });
+            // Storage could not be read: keep defaults and never save, so the data stays for the next launch.
+            .catch(() => {});
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [key]);
 

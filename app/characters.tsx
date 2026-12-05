@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Text } from '../components/ui/text';
 import { exportCharacter, importCharacter, useCharacters } from '../hooks/useCharacters';
+import { useConfirm } from '../hooks/useConfirm';
 import { cn } from '../lib/utils';
 import { colors } from '../constants/theme';
 
@@ -15,9 +16,7 @@ export default function CharactersScreen() {
   const insets = useSafeAreaInsets();
   const { characters, active, select, create, add: addCharacter, remove, update } = useCharacters();
   const [newName, setNewName] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const [confirmDelete, deleteActive] = useConfirm(() => remove(active.id));
 
   const add = () => {
     create(newName);
@@ -45,17 +44,6 @@ export default function CharactersScreen() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } else await Share.share({ message: text, title: active.name });
-  };
-
-  const deleteActive = () => {
-    clearTimeout(timer.current);
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      timer.current = setTimeout(() => setConfirmDelete(false), 3000);
-      return;
-    }
-    setConfirmDelete(false);
-    remove(active.id);
   };
 
   return (

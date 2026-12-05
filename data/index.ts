@@ -69,8 +69,7 @@ export const originLists: Record<OriginKind, OriginEntry[]> = {
     ancestry: ancestries, heritage: heritages, background: backgrounds, class: classes,
 };
 
-export const findOrigin = (kind: OriginKind, id?: string | null) =>
-    id ? originLists[kind].find(e => e.id === id) : undefined;
+export const rarityLabel: Record<string, string> = { uncommon: 'peu courant', rare: 'rare', unique: 'unique' };
 
 // Heritages for an ancestry, plus versatile heritages (no ancestry).
 export const heritagesFor = (ancestryId?: string | null) => {

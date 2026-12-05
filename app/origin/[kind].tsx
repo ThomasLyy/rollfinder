@@ -8,12 +8,10 @@ import { Input } from '../../components/ui/input';
 import { Trait } from '../../components/ui/badge';
 import { Text } from '../../components/ui/text';
 import { useCharacters } from '../../hooks/useCharacters';
-import { heritagesFor, OriginEntry, OriginKind, originLists, originTitles } from '../../data';
+import { heritagesFor, OriginEntry, OriginKind, originLists, originTitles, rarityLabel } from '../../data';
 import { dropFeats } from '../../utils/build';
 import { cn, fold } from '../../lib/utils';
 import { colors } from '../../constants/theme';
-
-const rarityLabel: Record<string, string> = { uncommon: 'peu courant', rare: 'rare', unique: 'unique' };
 
 export default function OriginScreen() {
   const insets = useSafeAreaInsets();

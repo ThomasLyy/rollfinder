@@ -118,7 +118,7 @@ export default function CharacterScreen() {
         {char.classDc !== undefined && (
           <View className="mb-2 flex-row items-center justify-between rounded-md border border-border px-3 py-2">
             <Text className="text-xs font-bold uppercase tracking-widest text-muted-foreground">DD de classe</Text>
-            <Text className="font-serif-bold text-lg tabular-nums">{char.classDc + conditionPenalty(cond, null)}</Text>
+            <Text className="font-serif-bold text-lg tabular-nums">{char.classDc + conditionPenalty(cond, char.spellcasting.stat /* the key attribute when built */)}</Text>
           </View>
         )}
         <CheckHeader />

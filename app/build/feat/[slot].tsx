@@ -8,14 +8,12 @@ import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { Trait } from '../../../components/ui/badge';
 import { Text } from '../../../components/ui/text';
-import { Feat, featFrName, gameData, traitLabel, useFeats } from '../../../data';
+import { Feat, featFrName, gameData, rarityLabel, traitLabel, useFeats } from '../../../data';
 import { useCharacters } from '../../../hooks/useCharacters';
 import { useOrigins } from '../../../hooks/useSheet';
-import { checkPrereqs, featsForSlot, featSlots, findSlot, parseSlot, slotFeat, slotTitle, prereqContext, PrereqCheck, prereqStatus } from '../../../utils/build';
+import { checkPrereqs, dropSlot, featsForSlot, featSlots, findSlot, parseSlot, slotFeat, slotTitle, prereqContext, PrereqCheck, prereqStatus } from '../../../utils/build';
 import { cn, fold } from '../../../lib/utils';
 import { colors } from '../../../constants/theme';
-
-const rarityLabel: Record<string, string> = { uncommon: 'peu courant', rare: 'rare', unique: 'unique' };
 
 export default function FeatScreen() {
   const insets = useSafeAreaInsets();
@@ -49,12 +47,11 @@ export default function FeatScreen() {
 
   const setFeat = (id?: string) => {
     update(c => {
-      const next = { ...c.build.feats };
-      if (id) next[key] = id; else delete next[key];
-      // Choices made for the previous feat in this slot no longer apply.
-      const choices = Object.fromEntries(Object.entries(c.build.choices).filter(([k]) => !k.startsWith(`${key}#`)));
+      const build = dropSlot(c.build, key);
+      const feats = { ...build.feats };
+      if (id) feats[key] = id; else delete feats[key];
       const { [`feat:${key}`]: _, ...skills } = c.skills; // item bonus of the Lore that feat gave
-      return { ...c, skills, build: { ...c.build, feats: next, choices } };
+      return { ...c, skills, build: { ...build, feats } };
     });
     router.back();
   };

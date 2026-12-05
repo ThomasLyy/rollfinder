@@ -31,9 +31,10 @@ export function conditionPenalty(cond: Record<string, number>, stat: StatKey | n
 
 // Damage (amount > 0) hits temporary HP first and stops at 0 HP; healing (amount < 0) stops at max HP.
 export function applyHp(play: PlayState, maxHp: number, amount: number): PlayState {
-    if (amount < 0) return { ...play, damage: Math.max(0, play.damage + amount) };
+    const damage = Math.min(play.damage, maxHp); // max HP may have dropped since the damage was taken
+    if (amount < 0) return { ...play, damage: Math.max(0, damage + amount) };
     const fromTemp = Math.min(play.temp, amount);
-    return { ...play, temp: play.temp - fromTemp, damage: Math.min(maxHp, play.damage + amount - fromTemp) };
+    return { ...play, temp: play.temp - fromTemp, damage: Math.min(maxHp, damage + amount - fromTemp) };
 }
 
 // Multiple attack penalty for the nth attack in a turn.
