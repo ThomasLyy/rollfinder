@@ -9,6 +9,7 @@ import { useFonts, Spectral_600SemiBold, Spectral_700Bold, Spectral_800ExtraBold
 import { useColors } from '../constants/theme';
 import { CharactersProvider } from '../hooks/useCharacters';
 import { SettingsProvider } from '../hooks/useSettings';
+import { ScreenEffect } from '../components/ScreenEffect';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -40,6 +41,7 @@ function AppStack() {
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
+      <ScreenEffect>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="characters" options={{ presentation: 'modal' }} />
@@ -55,6 +57,7 @@ function AppStack() {
         <Stack.Screen name="spell-pick" options={{ presentation: 'modal' }} />
         <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
       </Stack>
+      </ScreenEffect>
     </>
   );
 }

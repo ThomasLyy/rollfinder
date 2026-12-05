@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import { useColors } from '../constants/theme';
+import { playScreenEffect } from './ScreenEffect';
 
 const SPARKS = 10;
 
@@ -14,7 +15,8 @@ export function NaturalBurst({ kind, play, size, children }: {
     const active = play && !!kind;
 
     useEffect(() => {
-        if (!active) return;
+        if (!active || !kind) return;
+        playScreenEffect(kind);
         t.setValue(0);
         const run = Animated.timing(t, {
             toValue: 1, duration: kind === 'crit' ? 900 : 650, useNativeDriver: true,
