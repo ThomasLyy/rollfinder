@@ -7,7 +7,7 @@ import { Text } from './text';
 export function Trait({ label, className }: { label: string; className?: string }) {
     return (
         <View className={cn('rounded-sm border border-accent bg-trait px-1.5 py-0.5', className)}>
-            <Text className="text-[10px] font-bold uppercase tracking-wider text-primary-foreground">{label}</Text>
+            <Text className="text-[10px] font-bold uppercase tracking-wider text-trait-foreground">{label}</Text>
         </View>
     );
 }

@@ -1,0 +1,39 @@
+import React, { createContext, useContext, useEffect } from 'react';
+import { Platform, useColorScheme as useSystemScheme } from 'react-native';
+import { colorScheme } from 'nativewind';
+import { usePersistentState } from './usePersistentState';
+
+export type Theme = 'system' | 'light' | 'dark';
+export type Settings = { theme: Theme; diceAnimation: boolean };
+
+const THEMES: Theme[] = ['system', 'light', 'dark'];
+export const normalizeSettings = (s: any): Settings => ({
+    theme: THEMES.includes(s?.theme) ? s.theme : 'system',
+    diceAnimation: s?.diceAnimation !== false,
+});
+
+type Store = [Settings, (change: Partial<Settings>) => void];
+const Ctx = createContext<Store | null>(null);
+
+export function SettingsProvider({ children }: { children: React.ReactNode }) {
+    const [settings, setSettings] = usePersistentState<Settings>('rollfinder:settings', () => normalizeSettings(null), normalizeSettings);
+    const system = useSystemScheme();
+
+    useEffect(() => {
+        if (Platform.OS === 'web') {
+            // NativeWind on web only toggles the class for an explicit theme: resolve 'system' here.
+            const dark = settings.theme === 'dark' || (settings.theme === 'system' && system === 'dark');
+            colorScheme.set(dark ? 'dark' : 'light');
+            document.documentElement.classList.toggle('dark', dark);
+        } else colorScheme.set(settings.theme); // native: 'system' hands the choice back to the OS
+    }, [settings.theme, system]);
+
+    const store: Store = [settings, change => setSettings(s => ({ ...s, ...change }))];
+    return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
+}
+
+export function useSettings() {
+    const store = useContext(Ctx);
+    if (!store) throw new Error('useSettings must be used inside SettingsProvider');
+    return store;
+}

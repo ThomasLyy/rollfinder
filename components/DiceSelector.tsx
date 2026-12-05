@@ -42,7 +42,7 @@ export function DiceSelector({ quantities, onChange }: Props) {
                                 accessibilityLabel={`Retirer un d${sides}`}
                                 className="absolute right-0 top-0 h-6 w-6 items-center justify-center rounded-full border border-accent bg-trait"
                             >
-                                <Text className="text-sm font-bold leading-4 text-primary-foreground">−</Text>
+                                <Text className="text-sm font-bold leading-4 text-trait-foreground">−</Text>
                             </Pressable>
                         )}
                     </View>

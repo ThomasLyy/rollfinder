@@ -25,7 +25,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
                         accessibilityState={{ selected: on }}
                         className={cn('h-9 flex-1 items-center justify-center rounded px-2', on && 'border border-accent bg-trait')}
                     >
-                        <Text numberOfLines={1} className={cn('text-sm font-semibold', on ? 'text-primary-foreground' : 'text-muted-foreground')}>
+                        <Text numberOfLines={1} className={cn('text-sm font-semibold', on ? 'text-trait-foreground' : 'text-muted-foreground')}>
                             {o.label}
                         </Text>
                     </Pressable>

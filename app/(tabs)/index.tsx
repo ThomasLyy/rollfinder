@@ -5,6 +5,7 @@ import { DiceSelector } from '../../components/DiceSelector';
 import { RollResultDisplay } from '../../components/RollResultDisplay';
 import { RollHistorySection } from '../../components/RollHistorySection';
 import { Screen } from '../../components/Screen';
+import { SettingsButton } from '../../components/SettingsButton';
 import { Card, CardHeader } from '../../components/ui/card';
 import { Stepper } from '../../components/ui/stepper';
 import { Button } from '../../components/ui/button';
@@ -24,6 +25,7 @@ export default function DiceScreen() {
   return (
     <Screen
       kicker="Pathfinder 2e"
+      right={<SettingsButton />}
       title="Lancer de dés"
       footer={
         <View className="border-t border-border bg-background px-3 py-2.5">

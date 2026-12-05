@@ -17,7 +17,7 @@ import {
   intIncreasedAt, Origins, slotFeat, slotTitle, targetLabel,
 } from '../../utils/build';
 import { cn } from '../../lib/utils';
-import { colors } from '../../constants/theme';
+import { useColors } from '../../constants/theme';
 
 const boostTitle: Record<string, string> = { ancestry: "Primes d'ascendance", background: "Primes d'historique", class: 'Prime de classe' };
 
@@ -146,6 +146,7 @@ export default function BuildScreen() {
 }
 
 function LevelCard({ level, rows, o }: { level: number; rows: Row[]; o: Origins }) {
+  const colors = useColors();
   const features = (o.cls?.features ?? []).filter(f => f.level === level);
   const todo = rows.filter(r => !r.done && r.href).length;
   return (

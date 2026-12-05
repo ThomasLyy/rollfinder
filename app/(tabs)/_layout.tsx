@@ -1,8 +1,9 @@
 import { Tabs } from 'expo-router';
 import { Dices, Hammer, ScrollText, Sparkles, Swords } from 'lucide-react-native';
-import { colors } from '../../constants/theme';
+import { useColors } from '../../constants/theme';
 
 export default function TabsLayout() {
+  const colors = useColors();
   return (
     <Tabs
       screenOptions={{

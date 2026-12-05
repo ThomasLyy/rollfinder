@@ -10,11 +10,12 @@ import { Text } from '../components/ui/text';
 import { exportCharacter, importCharacter, useCharacters } from '../hooks/useCharacters';
 import { useConfirm } from '../hooks/useConfirm';
 import { cn } from '../lib/utils';
-import { colors } from '../constants/theme';
+import { useColors } from '../constants/theme';
 
 export default function CharactersScreen() {
   const insets = useSafeAreaInsets();
   const { characters, active, select, create, add: addCharacter, remove, update } = useCharacters();
+  const colors = useColors();
   const [newName, setNewName] = useState('');
   const [confirmDelete, deleteActive] = useConfirm(() => remove(active.id));
 
@@ -84,7 +85,7 @@ export default function CharactersScreen() {
             <Input className="flex-1" value={newName} onChangeText={setNewName} placeholder="Nom" maxLength={40}
               returnKeyType="done" onSubmitEditing={add} accessibilityLabel="Nom du nouveau personnage" />
             <Button size="icon" onPress={add} accessibilityLabel="Créer le personnage">
-              <Plus size={18} color={colors.surface} />
+              <Plus size={18} color={colors.onAccent} />
             </Button>
           </View>
         </Card>
