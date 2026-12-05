@@ -3,7 +3,7 @@
 export const en: Record<string, string> = {
     // ---- Game terms used as lookups (stored in French in characters and lists) ----
     // abilities
-    FOR: 'STR', SAG: 'WIS',
+    FOR: 'STR', SAG: 'WIS', DEX: 'DEX', INT: 'INT',
     Force: 'Strength', 'Dextérité': 'Dexterity', Constitution: 'Constitution', Intelligence: 'Intelligence', Sagesse: 'Wisdom', Charisme: 'Charisma',
     // proficiency ranks
     'inexpérimenté': 'untrained', 'qualifié': 'trained', expert: 'expert', 'maître': 'master', 'légendaire': 'legendary',
@@ -156,6 +156,7 @@ export const en: Record<string, string> = {
     Construction: 'Build',
     'Construire ce personnage': 'Build this character',
     'Copié dans le presse-papiers': 'Copied to the clipboard',
+    'Copie impossible dans ce navigateur': 'This browser cannot copy',
     'Critique : dé en plus après le doublement (2 avec frappe supérieure, 3 avec frappe majeure).': 'Critical: an extra die after doubling (2 with greater striking, 3 with major striking).',
     "Critique : les dés de l'arme passent à ce dé, plus un dé en plus.": "Critical: the weapon's dice become this die, plus one extra die.",
     'Critique ×2{extra}': 'Critical ×2{extra}',

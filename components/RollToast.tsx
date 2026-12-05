@@ -53,7 +53,7 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
                     <Text className="font-bold" numberOfLines={1}>{shown.label}</Text>
                     <Text className="mt-0.5 text-sm tabular-nums text-muted-foreground">
                         {describeEntry(shown)}
-                        {dice.length > 4 && `  ·  [${dice.map(roll.face).join(' · ')}]` /* too many to draw */}
+                        {dice.length > 4 && `  ·  [${dice.map(d => d.value).join(' · ')}]` /* too many to draw */}
                         {nat ? `  ·  ${t(nat === 'crit' ? '20 naturel' : '1 naturel')}` : ''}
                     </Text>
                 </View>

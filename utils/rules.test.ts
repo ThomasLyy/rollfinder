@@ -127,6 +127,7 @@ test('export / import a character: new id, no history, junk refused', () => {
     expect(bad({ stats: null })).toBeNull();
     expect(bad({ niveau: 999 })).toBeNull();
     expect(bad({ spellcasting: { spells: 3 } })).toBeNull();
+    expect(bad({ spellcasting: { ...c.spellcasting, spells: [null] } })).toBeNull();
     expect(bad({ build: { ...c.build, skills: { free: 5 } } })).toBeNull();
     expect(bad({ build: { ...c.build, boosts: { '1': 'FOR' } } })).toBeNull();
     expect(bad({ lores: [null] })).toBeNull();

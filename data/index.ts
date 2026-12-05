@@ -27,10 +27,11 @@ export const classes = classesJson as unknown as PfClass[];
 function lazyList<T>(load: () => Promise<unknown>) {
     let cache: T[] | undefined;
     let loading: Promise<T[]> | undefined;
-    const get = () => (loading ??= load().then(m => (cache = ((m as any).default ?? m) as T[])));
+    // A failed load is forgotten, so the next screen that needs the list tries again.
+    const get = () => (loading ??= load().then(m => (cache = ((m as any).default ?? m) as T[]), e => { loading = undefined; throw e; }));
     const use = (): T[] | undefined => {
         const [list, setList] = useState(cache);
-        useEffect(() => { if (!list) get().then(setList); }, [list]);
+        useEffect(() => { if (!list) get().then(setList, () => {}); }, [list]);
         return list;
     };
     return { use, cached: () => cache };
