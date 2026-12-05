@@ -37,7 +37,7 @@ const isObj = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
 const hasShape = (c: Character) =>
     Number.isInteger(c.niveau) && c.niveau >= 1 && c.niveau <= 20
     && isObj(c.stats) && statList.every(s => Number.isFinite(c.stats[s.key]))
-    && [c.lores, c.weapons, c.spellcasting.spells].every(Array.isArray) && [...c.weapons, ...c.lores].every(isObj)
+    && [c.lores, c.weapons, c.spellcasting.spells].every(Array.isArray) && [...c.weapons, ...c.lores, ...c.spellcasting.spells].every(isObj)
     && c.lores.every(l => typeof l.id === 'string' && typeof l.name === 'string')
     && [c.build.boosts, c.build.skills].every(r => isObj(r) && Object.values(r).every(Array.isArray))
     && [c.origins, c.build.boosts, c.build.skills, c.build.feats, c.build.choices, c.armor, c.perception, c.saves, c.skills,

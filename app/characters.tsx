@@ -30,6 +30,7 @@ export default function CharactersScreen() {
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   const doImport = () => {
     const c = importCharacter(importText);
@@ -43,9 +44,9 @@ export default function CharactersScreen() {
   const share = async () => {
     const text = exportCharacter(active);
     if (Platform.OS === 'web') {
-      await navigator.clipboard?.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      // No clipboard on a plain http:// address, or the browser refused: say so instead of claiming it worked.
+      try { await navigator.clipboard.writeText(text); setCopied(true); } catch { setCopyFailed(true); }
+      setTimeout(() => { setCopied(false); setCopyFailed(false); }, 2500);
     } else await Share.share({ message: text, title: active.name });
   };
 
@@ -106,7 +107,7 @@ export default function CharactersScreen() {
           <Input value={active.name} onChangeText={s => update(c => ({ ...c, name: s }))} maxLength={40}
             accessibilityLabel={t('Renommer le personnage')} />
           <Button variant="outline" className="mt-4" onPress={share}>
-            <Text>{t(copied ? 'Copié dans le presse-papiers' : 'Exporter (copier le texte)')}</Text>
+            <Text>{t(copied ? 'Copié dans le presse-papiers' : copyFailed ? 'Copie impossible dans ce navigateur' : 'Exporter (copier le texte)')}</Text>
           </Button>
           <Button variant="destructive" className="mt-4" onPress={deleteActive}
             accessibilityHint={t('Supprime le personnage, ses armes et son historique. Demande une confirmation.')}>
