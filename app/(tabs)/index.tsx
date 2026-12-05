@@ -12,26 +12,28 @@ import { Button } from '../../components/ui/button';
 import { Text } from '../../components/ui/text';
 import { DICE } from '../../types/dice';
 import { formatMod } from '../../utils/rules';
+import { useT } from '../../lib/i18n';
 
 export default function DiceScreen() {
   const {
     diceQuantities, setDiceQuantity, modifier, setModifier,
     hasDice, rollDice, lastRoll, history, clearHistory, resetDice,
   } = useDiceRoller();
+  const t = useT();
 
   const selection = DICE.filter(s => (diceQuantities[s] ?? 0) > 0).map(s => `${diceQuantities[s]}d${s}`).join(' + ');
-  const rollLabel = hasDice ? `Lancer ${selection}${modifier ? ` ${formatMod(modifier)}` : ''}` : 'Choisis des dés';
+  const rollLabel = hasDice ? t('Lancer {name}', { name: `${selection}${modifier ? ` ${formatMod(modifier)}` : ''}` }) : t('Choisis des dés');
 
   return (
     <Screen
       kicker="Pathfinder 2e"
       right={<SettingsButton />}
-      title="Lancer de dés"
+      title={t("Lancer de dés")}
       footer={
         <View className="border-t border-border bg-background px-3 py-2.5">
           <View className="w-full max-w-[496px] flex-row gap-2 self-center">
             {(hasDice || modifier !== 0) && (
-              <Button variant="outline" onPress={resetDice}><Text>Effacer</Text></Button>
+              <Button variant="outline" onPress={resetDice}><Text>{t("Effacer")}</Text></Button>
             )}
             <Button className="flex-1" onPress={rollDice} disabled={!hasDice}>
               <Text numberOfLines={1}>{rollLabel}</Text>
@@ -45,11 +47,11 @@ export default function DiceScreen() {
       </Card>
 
       <Card>
-        <CardHeader title="Dés" right={<Text className="text-xs text-muted-foreground">Appui long pour vider</Text>} />
+        <CardHeader title={t("Dés")} right={<Text className="text-xs text-muted-foreground">{t("Appui long pour vider")}</Text>} />
         <DiceSelector quantities={diceQuantities} onChange={setDiceQuantity} />
         <View className="mt-3.5 flex-row items-center justify-between border-t border-border pt-3.5">
-          <Text className="font-semibold">Modificateur</Text>
-          <Stepper value={modifier} min={-99} max={99} format={formatMod} label="Modificateur" onChange={setModifier} />
+          <Text className="font-semibold">{t("Modificateur")}</Text>
+          <Stepper value={modifier} min={-99} max={99} format={formatMod} label={t("Modificateur")} onChange={setModifier} />
         </View>
       </Card>
 

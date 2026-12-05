@@ -335,15 +335,15 @@ export function toClass(
     const s = doc.system;
     const items = Object.values(s.items ?? {}).map((i: any) => ({ level: i.level as number, name: i.name as string, f: features(refName(i.uuid)) }))
         .sort((a, b) => a.level - b.level);
-    const brief = (f: ClassFeatureInfo, level = f.level) => ({ id: f.id, level, name: f.name, ranks: f.ranks, effects: f.effects });
+    const brief = (f: ClassFeatureInfo, level = f.level) => ({ id: f.id, level, name: f.name, nameEn: f.nameEn, ranks: f.ranks, effects: f.effects });
     return {
         ...common(doc, fr), slug,
         skillChoices: skillChoiceSets(s.rules),
-        features: items.map(({ level, name, f }) => (f ? brief(f, level) : { id: '', level, name, ranks: {}, effects: [] })),
+        features: items.map(({ level, name, f }) => (f ? brief(f, level) : { id: '', level, name, nameEn: name, ranks: {}, effects: [] })),
         choices: items.flatMap(({ level, f }) => (f?.choices ?? []).map(c => ({
-            level, flag: c.flag, name: f!.name,
+            level, flag: c.flag, name: f!.name, nameEn: f!.nameEn,
             options: tagged(c.tag).map(o => ({
-                ...brief(o, level), nameEn: o.nameEn, description: o.description,
+                ...brief(o, level), description: o.description,
                 features: o.grants.map(features).filter((g): g is ClassFeatureInfo => !!g).map(g => brief(g)),
             })),
         }))).filter(c => c.options.length > 0),

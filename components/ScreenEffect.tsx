@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-n
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useColors } from '../constants/theme';
 import { Text } from './ui/text';
+import { useT } from '../lib/i18n';
 
 type Kind = 'crit' | 'fumble';
 let listener: ((k: Kind) => void) | null = null;
@@ -21,6 +22,7 @@ const BANNER = { crit: '#F3D58A', fumble: '#FF7B6E' };
 // Natural 1: the screen shakes, red closes in from the edges, "1 naturel" sinks away.
 export function ScreenEffect({ children }: { children: React.ReactNode }) {
     const colors = useColors();
+    const tr = useT();
     const { width, height } = useWindowDimensions();
     const t = useRef(new Animated.Value(1)).current; // 0 → 1 over the effect
     const [play, setPlay] = useState<{ kind: Kind; n: number } | null>(null);
@@ -108,7 +110,7 @@ export function ScreenEffect({ children }: { children: React.ReactNode }) {
                             paddingHorizontal: 28, paddingVertical: 14, alignItems: 'center',
                         }}>
                             <Text className="font-serif-xbold text-6xl" style={{ color: BANNER[kind], lineHeight: 68 }}>
-                                {kind === 'crit' ? '20 naturel !' : '1 naturel…'}
+                                {tr(kind === 'crit' ? '20 naturel !' : '1 naturel…')}
                             </Text>
                         </View>
                     </Animated.View>

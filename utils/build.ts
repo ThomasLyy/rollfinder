@@ -6,6 +6,7 @@ import {
     armorCategories, Build, Character, MasteryRank, masteryRanks, StatKey, skillList, statList, weaponCategories,
 } from '../types/character';
 import { proficiencyBonus } from './rules';
+import { getLang, nameOf, t } from '../lib/i18n';
 import { CLASS_TRADITION, defaultSlots } from './spells';
 
 export type FeatEffects = Record<string, FeatEffect[]>; // feat id -> effects
@@ -154,11 +155,13 @@ export function featSlots(o: Origins, level: number, build: Build, effects: Feat
     return [...granted, ...base].flatMap(s => expand(s, 0));
 }
 export const slotTitle = (s: FeatSlot) =>
-    s.archetype ? "Don d'archétype gratuit" : `${featTitle[s.category]}${s.key.startsWith('ancestry-p') ? ' (parangon)' : ''}`;
+    s.archetype ? t("Don d'archétype gratuit") : `${t(featTitle[s.category])}${s.key.startsWith('ancestry-p') ? t(' (parangon)') : ''}`;
 
 // Name of a class feature or class option by id.
-export const grantedName = (o: Origins, id: string) =>
-    [...(o.heritage ? [o.heritage] : []), ...(o.cls?.features ?? []),...(o.cls?.choices ?? []).flatMap(c => c.options)].find(f => f.id === id)?.name;
+export const grantedName = (o: Origins, id: string) => {
+    const f = [...(o.heritage ? [o.heritage] : []), ...(o.cls?.features ?? []), ...(o.cls?.choices ?? []).flatMap(c => c.options)].find(f => f.id === id);
+    return f && nameOf(f as { name: string; nameEn?: string });
+};
 export const findSlot =(o: Origins, level: number, build: Build, effects: FeatEffects, key: string) =>
     featSlots(o, level, build, effects).find(s => s.key === key);
 
@@ -183,8 +186,8 @@ export const stepsAt = (steps: RankSteps, level: number) => steps.find(([min]) =
 export const choiceKey = (slot: string, effect: number) => `${slot}#${effect}`;
 const TARGET_FR: Record<string, string> = { perception: 'Perception', fortitude: 'Vigueur', reflex: 'Réflexes', will: 'Volonté' };
 // Label of a feat-effect target: skill:<key>, perception or a save.
-export const targetLabel = (t: string) =>
-    t.startsWith('skill:') ? skillList.find(s => s.key === t.slice(6))?.label ?? t : TARGET_FR[t] ?? t;
+export const targetLabel = (k: string) =>
+    t(k.startsWith('skill:') ? skillList.find(s => s.key === k.slice(6))?.label ?? k : TARGET_FR[k] ?? k);
 
 type TakenEffect = { slot: FeatSlot; effect: FeatEffect; index: number };
 
@@ -292,7 +295,7 @@ const RANK_WORDS: Record<string, number> = { trained: 1, expert: 2, master: 3, l
 const RANK_FR = ['', 'qualifié', 'expert', 'maître', 'légendaire'];
 const SKILL_EN = skillKey;
 const ABILITY_EN: Record<string, StatKey> = { strength: 'FOR', dexterity: 'DEX', constitution: 'CON', intelligence: 'INT', wisdom: 'SAG', charisma: 'CHA' };
-const skillLabel = (k: string) => skillList.find(s => s.key === k)?.label ?? k;
+const skillLabel = (k: string) => t(skillList.find(s => s.key === k)?.label ?? k);
 
 // One prerequisite part ("master in Crafting", "Quick Repair", "Strength +2", …). Unrecognised text stays English.
 export function checkPrereqPart(part: string, ctx: PrereqContext, frName: (en: string) => string | undefined): PrereqCheck {
@@ -308,15 +311,15 @@ export function checkPrereqPart(part: string, ctx: PrereqContext, frName: (en: s
         const status = any
             ? (keys.some(ok) ? 'met' : lores.length ? 'unknown' : 'unmet')
             : (!keys.every(ok) ? 'unmet' : lores.length ? 'unknown' : 'met');
-        return { text: `${RANK_FR[need]} en ${[...keys.map(skillLabel), ...lores].join(any ? ' ou ' : ' et ')}`, status };
+        return { text: t('{rank} en {skills}', { rank: t(RANK_FR[need]), skills: [...keys.map(skillLabel), ...lores].join(any ? t(' ou ') : t(' et ')) }), status };
     }
     const ability = /^(strength|dexterity|constitution|intelligence|wisdom|charisma) \+?(\d)$/i.exec(part);
     if (ability) {
         const k = ABILITY_EN[ability[1].toLowerCase()];
-        return { text: `${k} +${ability[2]}`, status: ctx.mods[k] >= Number(ability[2]) ? 'met' : 'unmet' };
+        return { text: `${t(k)} +${ability[2]}`, status: ctx.mods[k] >= Number(ability[2]) ? 'met' : 'unmet' };
     }
     const fr = frName(part.toLowerCase());
-    if (fr) return { text: fr, status: ctx.chosen.some(f => f.nameEn.toLowerCase() === part.toLowerCase()) ? 'met' : 'unmet' };
+    if (fr) return { text: getLang() === 'en' ? part : fr, status: ctx.chosen.some(f => f.nameEn.toLowerCase() === part.toLowerCase()) ? 'met' : 'unmet' };
     return { text: part, status: 'unknown' };
 }
 
@@ -344,7 +347,7 @@ export function dedicationChecks(feat: Feat, chosen: Feat[]): PrereqCheck[] {
         .map(d => {
             const n = chosen.filter(f => f.id !== d.id && f.traits.includes('archetype')
                 && f.prerequisites.some(p => p.toLowerCase().includes(d.nameEn.toLowerCase()))).length;
-            return { text: `2 dons de l'archétype ${d.name} (${Math.min(n, 2)}/2)`, status: n >= 2 ? 'met' : 'unmet' } as PrereqCheck;
+            return { text: t("2 dons de l'archétype {name} ({n}/2)", { name: nameOf(d), n: Math.min(n, 2) }), status: n >= 2 ? 'met' : 'unmet' } as PrereqCheck;
         });
 }
 

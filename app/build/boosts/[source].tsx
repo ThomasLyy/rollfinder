@@ -12,6 +12,7 @@ import { useOrigins } from '../../../hooks/useSheet';
 import { StatKey, statList } from '../../../types/character';
 import { abilityMods, boostSlots, chosenBoosts } from '../../../utils/build';
 import { formatMod } from '../../../utils/rules';
+import { useT } from '../../../lib/i18n';
 
 const titles: Record<string, string> = {
   ancestry: "Primes d'ascendance", background: "Primes d'historique", class: 'Prime de classe', 1: '4 primes libres',
@@ -22,6 +23,7 @@ export default function BoostsScreen() {
   const { source } = useLocalSearchParams<{ source: string }>();
   const { active: char, update } = useCharacters();
   const o = useOrigins();
+  const t = useT();
   const slots = boostSlots(source, o, char.build);
   const chosen = chosenBoosts(char.build, source, o);
   const level = Number(source) || 1;
@@ -40,12 +42,12 @@ export default function BoostsScreen() {
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <ScrollView contentContainerClassName="w-full max-w-[520px] self-center p-3 pb-10">
-        <ModalHeader kicker={levelUp ? `Niveau ${level}` : 'Niveau 1'} title={titles[source] ?? 'Primes de caractéristique'}>
+        <ModalHeader kicker={t('Niveau {n}', { n: level })} title={t(titles[source] ?? 'Primes de caractéristique')}>
           <Text className="mt-2 text-sm text-muted-foreground">
             {char.build.variants?.gradualBoosts && levelUp
-              ? 'Primes graduelles : une caractéristique par niveau, jamais deux fois la même dans un groupe de quatre niveaux.'
-              : 'Chaque prime ajoute +1 à une caractéristique, jamais deux fois la même ici.'}
-            {levelUp ? ' À +4 ou plus, une prime est partielle : il en faut deux pour gagner +1.' : ''}
+              ? t('Primes graduelles : une caractéristique par niveau, jamais deux fois la même dans un groupe de quatre niveaux.')
+              : t('Chaque prime ajoute +1 à une caractéristique, jamais deux fois la même ici.')}
+            {levelUp ? t(' À +4 ou plus, une prime est partielle : il en faut deux pour gagner +1.') : ''}
           </Text>
         </ModalHeader>
 
@@ -53,15 +55,15 @@ export default function BoostsScreen() {
           <Card>
             <View className="flex-row items-center justify-between">
               <View className="flex-1 pr-3">
-                <Text className="font-semibold">Primes alternatives</Text>
-                <Text className="text-xs text-muted-foreground">Deux primes libres à la place de celles de l'ascendance, sans défaut.</Text>
+                <Text className="font-semibold">{t("Primes alternatives")}</Text>
+                <Text className="text-xs text-muted-foreground">{t("Deux primes libres à la place de celles de l'ascendance, sans défaut.")}</Text>
               </View>
-              <Segmented className="w-36" label="Primes alternatives" value={char.build.altAncestry ? 1 : 0}
-                options={[{ value: 0, label: 'Non' }, { value: 1, label: 'Oui' }]}
+              <Segmented className="w-36" label={t("Primes alternatives")} value={char.build.altAncestry ? 1 : 0}
+                options={[{ value: 0, label: t('Non') }, { value: 1, label: t('Oui') }]}
                 onChange={v => update(c => ({ ...c, build: { ...c.build, altAncestry: v === 1, boosts: { ...c.build.boosts, ancestry: [] } } }))} />
             </View>
             {!char.build.altAncestry && !!o.ancestry?.flaws.length && (
-              <Text className="mt-3 text-sm">Défaut : {o.ancestry.flaws.join(', ')} −1</Text>
+              <Text className="mt-3 text-sm">{t('Défaut : {list} −1', { list: o.ancestry.flaws.map(k => t(k)).join(', ') })}</Text>
             )}
           </Card>
         )}
@@ -69,7 +71,7 @@ export default function BoostsScreen() {
         {slots.map((options, i) => (
           <Card key={i}>
             <Text className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-              {options.length === 1 ? 'Prime fixe' : options.length === 6 ? `Prime libre ${slots.length > 1 ? i + 1 : ''}` : 'Prime au choix'}
+              {options.length === 1 ? t('Prime fixe') : options.length === 6 ? t('Prime libre {n}', { n: slots.length > 1 ? i + 1 : '' }).trim() : t('Prime au choix')}
             </Text>
             <View className="flex-row flex-wrap gap-2">
               {statList.map(({ key, label }) => {
@@ -77,9 +79,9 @@ export default function BoostsScreen() {
                 const usedElsewhere = chosen.some((k, j) => j !== i && k === key);
                 const partial = levelUp && before[key] >= 4;
                 return (
-                  <Chip key={key} label={partial ? `${key} ½` : key} selected={chosen[i] === key}
+                  <Chip key={key} label={partial ? `${t(key)} ½` : t(key)} selected={chosen[i] === key}
                     disabled={!allowed || usedElsewhere || options.length === 1}
-                    accessibilityLabel={`${label}${partial ? ', prime partielle' : ''}`}
+                    accessibilityLabel={`${t(label)}${partial ? t(', prime partielle') : ''}`}
                     onPress={() => pick(i, key)} />
                 );
               })}
@@ -89,12 +91,12 @@ export default function BoostsScreen() {
 
         <Card>
           <Text className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-            Résultat au niveau {level}
+            {t('Résultat au niveau {n}', { n: level })}
           </Text>
           <View className="flex-row flex-wrap">
             {statList.map(({ key }) => (
               <View key={key} className="w-1/3 items-center py-1.5">
-                <Text className="font-serif-bold">{key}</Text>
+                <Text className="font-serif-bold">{t(key)}</Text>
                 <Text className="font-serif-bold text-xl tabular-nums">{formatMod(after[key])}</Text>
               </View>
             ))}
