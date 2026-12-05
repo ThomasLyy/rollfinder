@@ -29,7 +29,7 @@ export default function SettingsScreen() {
             <View className="flex-1 pr-3">
               <Text className="font-semibold">Animation des dés</Text>
               <Text className="text-xs text-muted-foreground">
-                Les dés roulent un instant avant d'afficher le résultat. Toujours coupée si le téléphone demande de réduire les animations.
+                Les dés roulent un instant avant d'afficher le résultat, avec un effet sur un 20 ou un 1 naturel. Toujours coupée si le téléphone demande de réduire les animations.
               </Text>
             </View>
             <Segmented className="w-36" label="Animation des dés" value={settings.diceAnimation ? 1 : 0}

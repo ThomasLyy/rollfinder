@@ -15,6 +15,7 @@ export function useRollAnimation(entry: RollEntry | null) {
     const [{ diceAnimation }] = useSettings();
     const reduced = useReducedMotion();
     const [rolling, setRolling] = useState(false);
+    const [animated, setAnimated] = useState<string>(); // id of the last roll that tumbled
     const [, setTick] = useState(0);
     const spin = useRef(new Animated.Value(1)).current;
     const seen = useRef(entry?.id);
@@ -24,6 +25,7 @@ export function useRollAnimation(entry: RollEntry | null) {
         seen.current = entry.id;
         if (!diceAnimation || reduced) return;
         setRolling(true);
+        setAnimated(entry.id);
         spin.setValue(0);
         Animated.timing(spin, { toValue: 1, duration: DURATION, easing: Easing.out(Easing.back(1.6)), useNativeDriver: true }).start();
         const flicker = setInterval(() => setTick(t => t + 1), FLICKER);
@@ -40,5 +42,7 @@ export function useRollAnimation(entry: RollEntry | null) {
             { scale: spin.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) },
         ],
     };
-    return { rolling, face, total, style };
+    // True once this roll's tumble is over: time for the natural 20 / 1 effect.
+    const settled = !!entry && entry.id === animated && !rolling;
+    return { rolling, settled, face, total, style };
 }

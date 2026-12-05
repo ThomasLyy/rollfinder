@@ -6,6 +6,7 @@ import { useRollAnimation } from '../hooks/useRollAnimation';
 import { cn } from '../lib/utils';
 import { Text } from './ui/text';
 import { Trait } from './ui/badge';
+import { NaturalBurst } from './NaturalBurst';
 
 export function RollResultDisplay({ result }: { result: RollEntry | null }) {
     const anim = useRollAnimation(result);
@@ -24,12 +25,14 @@ export function RollResultDisplay({ result }: { result: RollEntry | null }) {
             accessibilityLabel={`${result.label ? result.label + ', ' : ''}total ${result.total}`}>
             {result.label && <Text className="text-sm font-semibold text-muted-foreground">{result.label}</Text>}
             <Animated.View style={anim.style}>
-                <Text className={cn(
-                    'font-serif-xbold text-6xl leading-[72px] tabular-nums',
-                    anim.rolling && 'text-muted-foreground', nat === 'crit' && 'text-success', nat === 'fumble' && 'text-destructive',
-                )}>
-                    {anim.total(result)}
-                </Text>
+                <NaturalBurst kind={nat} play={anim.settled} size={110}>
+                    <Text className={cn(
+                        'font-serif-xbold text-6xl leading-[72px] tabular-nums',
+                        anim.rolling && 'text-muted-foreground', nat === 'crit' && 'text-success', nat === 'fumble' && 'text-destructive',
+                    )}>
+                        {anim.total(result)}
+                    </Text>
+                </NaturalBurst>
             </Animated.View>
             {nat && <Trait label={nat === 'crit' ? '20 naturel' : '1 naturel'} />}
             <Text className="mt-1 text-muted-foreground">{describeEntry(result)}</Text>
