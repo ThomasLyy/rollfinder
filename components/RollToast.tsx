@@ -4,7 +4,7 @@ import { RollEntry } from '../types/dice';
 import { describeEntry, naturalResult } from '../utils/rules';
 import { useRollAnimation } from '../hooks/useRollAnimation';
 import { NaturalBurst } from './NaturalBurst';
-import { RollingDice } from './RollingDice';
+import { Dice3D } from './Dice3D';
 import { cn } from '../lib/utils';
 import { Text } from './ui/text';
 
@@ -56,7 +56,9 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
                     </Text>
                 </View>
                 {dice.length <= 4 && (
-                    <RollingDice dice={dice} face={roll.face} progress={roll.progress} throwId={shown.id} size={34} />
+                    <View style={{ width: Math.max(2, dice.length) * 46 }}>
+                        <Dice3D dice={dice} animate={roll.throwing} throwId={shown.id} size={36} />
+                    </View>
                 )}
                 <Animated.View style={[roll.totalStyle, { marginLeft: 12 }]}>
                     <NaturalBurst kind={nat} play={roll.settled} size={64}>
