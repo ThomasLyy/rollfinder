@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!--
+  Source of the app images in assets/images: a gold d20 on crimson, "20" in Spectral (the app's serif).
+  Render one variant (Windows, from the repo root; Chrome takes the same flags):
+    & "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" --headless=new --disable-gpu --hide-scrollbars `
+      --default-background-color=00000000 --window-size=1024,1024 --screenshot="$PWD\assets\images\icon.png" `
+      "file:///$PWD/assets/source/icon.html?v=icon"
+  Variants (?v=): icon (iOS / store, full bleed), adaptive (Android foreground, transparent, inside the 66% safe zone),
+  mono (Android 13 themed icon), splash (rounded tile on transparent), favicon (same as icon, resized after).
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Spectral; font-weight: 800; src: url("../../node_modules/@expo-google-fonts/spectral/800ExtraBold/Spectral_800ExtraBold.ttf"); }
+  html, body { margin: 0; width: 1024px; height: 1024px; background: transparent; overflow: hidden; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<svg id="art" width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+const v = new URLSearchParams(location.search).get('v') || 'icon';
+const GOLD = '#D9B45E', GOLD_DARK = '#A67C2E', CRIMSON = '#8B1E13', PARCHMENT = '#F6EEDC';
+const mono = v === 'mono';
+
+// d20 seen face-on: hexagon outline, front triangle, and the edges joining them. Unit radius, centred at 0,0.
+const H = { T: [0, -1], UR: [0.866, -0.5], LR: [0.866, 0.5], B: [0, 1], LL: [-0.866, 0.5], UL: [-0.866, -0.5] };
+const F = { A: [0, -0.6], L: [-0.52, 0.3], R: [0.52, 0.3] }; // centred front face, ~0.6 of the outline
+const edges = [[H.T, F.A], [H.UL, F.A], [H.UL, F.L], [H.UR, F.A], [H.UR, F.R], [H.LL, F.L], [H.LR, F.R], [H.B, F.L], [H.B, F.R]];
+
+function d20(cx, cy, r, stroke, w) {
+  const p = ([x, y]) => `${(cx + x * r).toFixed(1)},${(cy + y * r).toFixed(1)}`;
+  const poly = pts => `<polygon points="${pts.map(p).join(' ')}"/>`;
+  const line = ([a, b]) => `<line x1="${p(a).split(',')[0]}" y1="${p(a).split(',')[1]}" x2="${p(b).split(',')[0]}" y2="${p(b).split(',')[1]}"/>`;
+  const faceFill = mono ? 'none' : 'rgba(0,0,0,0.18)';
+  // One gradient over the whole die (per-line gradients band on horizontal lines).
+  const gold = `<linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="${cy - r}" x2="0" y2="${cy + r}">
+      <stop offset="0" stop-color="#F0D48A"/><stop offset="0.55" stop-color="${GOLD}"/><stop offset="1" stop-color="${GOLD_DARK}"/>
+    </linearGradient>`;
+  return `<defs>${gold}</defs>
+    <g fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round">
+      <polygon points="${[F.A, F.L, F.R].map(p).join(' ')}" fill="${faceFill}"/>
+      ${poly(Object.values(H))}
+      ${edges.map(line).join('')}
+    </g>
+    <text x="${cx}" y="${cy + r * 0.02}" text-anchor="middle" dominant-baseline="middle"
+      font-family="Spectral" font-weight="800" font-size="${r * 0.36}" fill="${mono ? '#fff' : PARCHMENT}">20</text>`;
+}
+
+const defs = `
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#A3291B"/><stop offset="0.7" stop-color="${CRIMSON}"/><stop offset="1" stop-color="#5E120B"/>
+    </radialGradient>
+  </defs>`;
+
+let body;
+if (v === 'adaptive' || v === 'mono') {
+  // Launchers crop the outer third: keep the die within a 676 px circle.
+  body = d20(512, 512, 300, mono ? '#fff' : 'url(#gold)', 34);
+} else if (v === 'splash') {
+  body = `<rect x="0" y="0" width="1024" height="1024" rx="228" fill="url(#bg)"/>
+    <rect x="28" y="28" width="968" height="968" rx="204" fill="none" stroke="${GOLD}" stroke-opacity="0.45" stroke-width="10"/>
+    ${d20(512, 512, 360, 'url(#gold)', 40)}`;
+} else {
+  body = `<rect width="1024" height="1024" fill="url(#bg)"/>${d20(512, 512, 370, 'url(#gold)', 42)}`;
+}
+document.fonts.load('800 100px Spectral').then(() => { document.getElementById('art').innerHTML = defs + body; });
+</script>
+</body>
+</html>
