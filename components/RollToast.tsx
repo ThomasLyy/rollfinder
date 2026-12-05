@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { RollEntry } from '../types/dice';
 import { describeEntry, naturalResult } from '../utils/rules';
+import { useRollAnimation } from '../hooks/useRollAnimation';
 import { cn } from '../lib/utils';
 import { Text } from './ui/text';
 
@@ -9,6 +10,7 @@ import { Text } from './ui/text';
 export function RollToast({ entry }: { entry: RollEntry | null }) {
     const anim = useRef(new Animated.Value(0)).current;
     const [shown, setShown] = useState<RollEntry | null>(null);
+    const roll = useRollAnimation(entry);
 
     useEffect(() => {
         if (!entry) return;
@@ -22,8 +24,8 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
     }, [entry, anim]);
 
     if (!shown) return null;
-    const nat = naturalResult(shown.rolls, shown.kind);
-    const d20 = shown.rolls.length === 1 && shown.rolls[0].sides === 20 ? shown.rolls[0].value : null;
+    const nat = roll.rolling ? null : naturalResult(shown.rolls, shown.kind);
+    const d20 = shown.rolls.length === 1 && shown.rolls[0].sides === 20 ? roll.face(shown.rolls[0]) : null;
 
     return (
         <Animated.View
@@ -47,16 +49,18 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
                     <Text className="font-bold" numberOfLines={1}>{shown.label}</Text>
                     <Text className="mt-0.5 text-sm tabular-nums text-muted-foreground">
                         {describeEntry(shown)}
-                        {d20 !== null ? `  ·  d20 = ${d20}` : `  ·  [${[...shown.rolls, ...(shown.extraRolls ?? [])].map(r => r.value).join(' · ')}]`}
+                        {d20 !== null ? `  ·  d20 = ${d20}` : `  ·  [${[...shown.rolls, ...(shown.extraRolls ?? [])].map(roll.face).join(' · ')}]`}
                         {nat === 'crit' ? '  ·  20 naturel' : nat === 'fumble' ? '  ·  1 naturel' : ''}
                     </Text>
                 </View>
-                <Text className={cn(
-                    'ml-3 font-serif-xbold text-4xl tabular-nums',
-                    nat === 'crit' && 'text-success', nat === 'fumble' && 'text-destructive',
-                )}>
-                    {shown.total}
-                </Text>
+                <Animated.View style={roll.style}>
+                    <Text className={cn(
+                        'ml-3 font-serif-xbold text-4xl tabular-nums',
+                        roll.rolling && 'text-muted-foreground', nat === 'crit' && 'text-success', nat === 'fumble' && 'text-destructive',
+                    )}>
+                        {roll.total(shown)}
+                    </Text>
+                </Animated.View>
             </Pressable>
         </Animated.View>
     );

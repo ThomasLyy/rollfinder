@@ -13,7 +13,7 @@ import { useCharacters } from '../../../hooks/useCharacters';
 import { useOrigins } from '../../../hooks/useSheet';
 import { checkPrereqs, dropSlot, featsForSlot, featSlots, findSlot, parseSlot, slotFeat, slotTitle, prereqContext, PrereqCheck, prereqStatus } from '../../../utils/build';
 import { cn, fold } from '../../../lib/utils';
-import { colors } from '../../../constants/theme';
+import { useColors } from '../../../constants/theme';
 
 export default function FeatScreen() {
   const insets = useSafeAreaInsets();
@@ -82,6 +82,7 @@ export default function FeatScreen() {
 function FeatRow({ feat: f, checks, open, selected, onToggle, onChoose, onRemove }: {
   feat: Feat; checks: PrereqCheck[]; open: boolean; selected: boolean; onToggle: () => void; onChoose: () => void; onRemove: () => void;
 }) {
+  const colors = useColors();
   const status = prereqStatus(checks);
   return (
     <View className={cn('mb-2 rounded-lg border bg-card', selected ? 'border-accent' : 'border-border', status === 'unmet' && !selected && 'opacity-60')}>

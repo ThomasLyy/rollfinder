@@ -20,7 +20,7 @@ export function Chip({ label, selected, disabled, onPress, className, accessibil
         disabled && !selected && 'opacity-35',
       )}
     >
-      <Text className={cn('text-sm font-semibold', selected ? 'text-primary-foreground' : 'text-foreground')}>{label}</Text>
+      <Text className={cn('text-sm font-semibold', selected ? 'text-trait-foreground' : 'text-foreground')}>{label}</Text>
     </Pressable>
   );
 }

@@ -1,10 +1,10 @@
-﻿import React from 'react';
+import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Dices } from 'lucide-react-native';
 import { MasteryRank, Proficiency } from '../types/character';
 import { clamp, cycleMastery, formatMod } from '../utils/rules';
 import { cn } from '../lib/utils';
-import { colors } from '../constants/theme';
+import { useColors } from '../constants/theme';
 import { Stepper } from './ui/stepper';
 import { Text } from './ui/text';
 
@@ -12,7 +12,7 @@ const masteryStyle: Record<MasteryRank, { letter: string; box: string; text: str
     "inexpérimenté": { letter: "I", box: 'bg-secondary border-transparent', text: 'text-muted-foreground' },
     "qualifié": { letter: "Q", box: 'bg-card border-input', text: 'text-foreground' },
     "expert": { letter: "E", box: 'bg-accent/30 border-accent', text: 'text-foreground' },
-    "maître": { letter: "M", box: 'bg-trait border-accent', text: 'text-primary-foreground' },
+    "maître": { letter: "M", box: 'bg-trait border-accent', text: 'text-trait-foreground' },
     "légendaire": { letter: "L", box: 'bg-foreground border-accent', text: 'text-accent' },
 };
 
@@ -41,6 +41,7 @@ interface Props {
 
 // One check line: name, mastery rank (tap = up, long-press = down), item bonus, and the total, which rolls.
 export function CheckRow({ title, subtitle, value, modifier, onChange, onRoll, rollLabel, first, locked }: Props) {
+    const colors = useColors();
     const m = masteryStyle[value.mastery] ?? masteryStyle["inexpérimenté"];
     return (
         <View className={cn('min-h-[52px] flex-row items-center py-1.5', !first && 'border-t border-border')}>

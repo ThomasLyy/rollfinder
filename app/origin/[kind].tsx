@@ -11,12 +11,13 @@ import { useCharacters } from '../../hooks/useCharacters';
 import { heritagesFor, OriginEntry, OriginKind, originLists, originTitles, rarityLabel } from '../../data';
 import { dropFeats } from '../../utils/build';
 import { cn, fold } from '../../lib/utils';
-import { colors } from '../../constants/theme';
+import { useColors } from '../../constants/theme';
 
 export default function OriginScreen() {
   const insets = useSafeAreaInsets();
   const { kind } = useLocalSearchParams<{ kind: OriginKind }>();
   const { active: char, update } = useCharacters();
+  const colors = useColors();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const selected = char.origins[kind];

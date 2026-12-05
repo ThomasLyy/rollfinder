@@ -17,10 +17,11 @@ import { masteryRanks, Spellcasting, statList } from '../../types/character';
 import { checkModifier, conditionPenalty, formatMod, rollDice, rollDie } from '../../utils/rules';
 import { actionText, castRank, CLASS_TRADITION, defenseText, formatDice, spellDamage, topRank, TRADITIONS } from '../../utils/spells';
 import { cn } from '../../lib/utils';
-import { colors } from '../../constants/theme';
+import { useColors } from '../../constants/theme';
 
 export default function SpellsScreen() {
   const { update, roll, lastRoll } = useCharacters();
+  const colors = useColors();
   const char = useSheet();
   const all = useSpells();
   const sc = char.spellcasting;
@@ -125,6 +126,7 @@ function SpellRow({ spell: s, entryRank, level, statMod, attack, roll, noSlot, o
   spell: Spell; entryRank: number; level: number; statMod: number; attack: number; roll: RollFn;
   noSlot: boolean; onCast: () => void; onRemove: () => void; first: boolean;
 }) {
+  const colors = useColors();
   const [open, setOpen] = useState(false);
   const rank = castRank(s, entryRank, level);
   const damage = spellDamage(s, rank);

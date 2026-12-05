@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* shadcn-style tokens, Pathfinder palette: parchment, ink, crimson, gold. */
+/* shadcn-style tokens, Pathfinder palette: parchment, ink, crimson, gold. Mirrored in constants/theme.ts. */
 :root {
   --background: 40 38% 92%;
   --foreground: 28 22% 11%;
@@ -22,4 +22,29 @@
   --ring: 4 76% 31%;
   --success: 145 45% 30%;
   --trait: 0 100% 20%;
+  --trait-foreground: 42 60% 96%;
+}
+
+/* Dark: leather and ink, parchment text. The crimson is brighter so it stays readable as text on the dark
+   background, so text on a primary fill is dark; trait tags keep their dark red with light text. */
+.dark:root {
+  --background: 24 16% 8%;
+  --foreground: 40 32% 88%;
+  --card: 24 14% 12%;
+  --card-foreground: 40 32% 88%;
+  --primary: 4 65% 58%;
+  --primary-foreground: 24 16% 8%;
+  --secondary: 24 12% 17%;
+  --secondary-foreground: 40 32% 88%;
+  --muted: 24 12% 16%;
+  --muted-foreground: 36 14% 62%;
+  --accent: 42 55% 55%;
+  --accent-foreground: 24 16% 8%;
+  --destructive: 3 72% 62%;
+  --border: 24 12% 23%;
+  --input: 24 12% 30%;
+  --ring: 4 65% 58%;
+  --success: 145 42% 52%;
+  --trait: 0 70% 28%;
+  --trait-foreground: 42 60% 94%;
 }

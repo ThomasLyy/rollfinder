@@ -6,7 +6,7 @@ import { OriginKind, originTitles } from '../data';
 import { useOrigins, useSheet } from '../hooks/useSheet';
 import { skillList } from '../types/character';
 import { cn } from '../lib/utils';
-import { colors } from '../constants/theme';
+import { useColors } from '../constants/theme';
 import { Card, CardHeader } from './ui/card';
 import { Text } from './ui/text';
 
@@ -15,6 +15,7 @@ const skillLabel = (key: string) => skillList.find(s => s.key === key)?.label ??
 export function OriginsCard() {
   const { ancestry, heritage, background, cls } = useOrigins();
   const sheet = useSheet();
+  const colors = useColors();
 
   const rows: { kind: OriginKind; name?: string; detail?: string; disabled?: boolean }[] = [
     { kind: 'ancestry', name: ancestry?.name, detail: ancestry && `PV ${ancestry.hp} · vitesse ${ancestry.speed} pieds` },

@@ -13,7 +13,7 @@ import { useCharacters } from '../../hooks/useCharacters';
 import { useSheet } from '../../hooks/useSheet';
 import { newWeapon, Weapon } from '../../types/character';
 import { checkModifier, conditionPenalty, damageText, formatMod, mapPenalty, rollDice, rollDie, weaponDamage } from '../../utils/rules';
-import { colors } from '../../constants/theme';
+import { useColors } from '../../constants/theme';
 
 const attackOptions = [
   { value: 1, label: '1re attaque' },
@@ -23,6 +23,7 @@ const attackOptions = [
 
 export default function CombatScreen() {
   const { update, roll, lastRoll } = useCharacters();
+  const colors = useColors();
   const char = useSheet(); // builder-derived ability scores when built
   const [attackNo, setAttackNo] = useState<1 | 2 | 3>(1);
 
@@ -79,6 +80,7 @@ const traitLabels = (w: Weapon) => [
 function WeaponCard({ weapon: w, attackNo, niveau, str, atkStat, roll }: {
   weapon: Weapon; attackNo: 1 | 2 | 3; niveau: number; str: number; atkStat: number; roll: RollFn;
 }) {
+  const colors = useColors();
   const [twoHanded, setTwoHanded] = useState(false);
   const [offGuard, setOffGuard] = useState(false);
   const name = w.name.trim() || 'Arme sans nom';

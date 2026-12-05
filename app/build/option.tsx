@@ -10,7 +10,7 @@ import { useCharacters } from '../../hooks/useCharacters';
 import { useOrigins } from '../../hooks/useSheet';
 import { classChoiceKey, dropSlot } from '../../utils/build';
 import { cn } from '../../lib/utils';
-import { colors } from '../../constants/theme';
+import { useColors } from '../../constants/theme';
 
 // A class choice: rogue racket, bard muse, cleric doctrine…
 export default function OptionScreen() {
@@ -18,6 +18,7 @@ export default function OptionScreen() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const { active: char, update } = useCharacters();
   const o = useOrigins();
+  const colors = useColors();
   const [open, setOpen] = useState<string | null>(null);
   const choice = o.cls?.choices.find(c => classChoiceKey(c) === key);
   if (!choice) return <View className="flex-1 bg-background p-6"><Text className="text-muted-foreground">Ce choix n'existe plus.</Text></View>;

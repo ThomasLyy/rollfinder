@@ -7,6 +7,7 @@ import { CheckHeader, CheckRow } from '../../components/CheckRow';
 import { RollHistorySection } from '../../components/RollHistorySection';
 import { RollToast } from '../../components/RollToast';
 import { Screen } from '../../components/Screen';
+import { SettingsButton } from '../../components/SettingsButton';
 import { Card, CardHeader } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -18,7 +19,7 @@ import { Lore, newId, Proficiency, savesList, skillList, StatKey, untrained } fr
 import { checkModifier, conditionPenalty, formatMod, rollDie } from '../../utils/rules';
 import { armorClass } from '../../utils/build';
 import { Chip } from '../../components/ui/chip';
-import { colors } from '../../constants/theme';
+import { useColors } from '../../constants/theme';
 
 const sizeLabel: Record<string, string> = { tiny: 'très petite', sm: 'petite', med: 'moyenne', lg: 'grande' };
 const visionLabel: Record<string, string> = { 'low-light-vision': 'Vision nocturne', darkvision: 'Vision dans le noir' };
@@ -26,6 +27,7 @@ const armorLabel ={ unarmored: 'Sans armure', light: 'Armure légère', medium: 
 
 export default function CharacterScreen() {
   const { update, roll, lastRoll } = useCharacters();
+  const colors = useColors();
   const char = useSheet();
   const { ancestry, cls } = useOrigins();
   const [loreName, setLoreName] = useState('');
@@ -58,10 +60,13 @@ export default function CharacterScreen() {
       kicker={kicker}
       title={char.name.trim() || 'Sans nom'}
       right={
-        <Button variant="outline" size="sm" onPress={() => router.push('/characters')} accessibilityLabel="Changer de personnage">
-          <Users size={16} color={colors.ink} />
-          <Text>Changer</Text>
-        </Button>
+        <View className="flex-row gap-2">
+          <Button variant="outline" size="sm" onPress={() => router.push('/characters')} accessibilityLabel="Changer de personnage">
+            <Users size={16} color={colors.ink} />
+            <Text>Changer</Text>
+          </Button>
+          <SettingsButton />
+        </View>
       }
       overlay={<RollToast entry={lastRoll} />}
     >

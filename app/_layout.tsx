@@ -2,10 +2,13 @@ import '../global.css';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
+import { useColorScheme } from 'nativewind';
 import { useEffect } from 'react';
 import { useFonts, Spectral_600SemiBold, Spectral_700Bold, Spectral_800ExtraBold } from '@expo-google-fonts/spectral';
-import { colors } from '../constants/theme';
+import { useColors } from '../constants/theme';
 import { CharactersProvider } from '../hooks/useCharacters';
+import { SettingsProvider } from '../hooks/useSettings';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -20,8 +23,23 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   return (
-    <CharactersProvider>
-      <StatusBar style="dark" />
+    <SettingsProvider>
+      <CharactersProvider>
+        <AppStack />
+      </CharactersProvider>
+    </SettingsProvider>
+  );
+}
+
+function AppStack() {
+  const colors = useColors();
+  const dark = useColorScheme().colorScheme === 'dark';
+  // Root view behind the screens (seen during transitions and keyboard moves).
+  useEffect(() => { SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {}); }, [colors.bg]);
+
+  return (
+    <>
+      <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="characters" options={{ presentation: 'modal' }} />
@@ -35,7 +53,8 @@ export default function RootLayout() {
         <Stack.Screen name="armor" options={{ presentation: 'modal' }} />
         <Stack.Screen name="equipment" options={{ presentation: 'modal' }} />
         <Stack.Screen name="spell-pick" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
       </Stack>
-    </CharactersProvider>
+    </>
   );
 }
