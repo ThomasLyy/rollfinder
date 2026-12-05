@@ -28,9 +28,9 @@ export default function SpellsScreen() {
   const top = topRank(level);
   const { cls } = useOrigins();
   const fixedTradition = !!cls && !!CLASS_TRADITION[cls.slug];
-  const penalty = conditionPenalty(char.play.conditions, sc.stat);
-  const attack = checkModifier(char.stats[sc.stat], sc.mastery, level, 0) + penalty;
-  const dc = 10 + attack;
+  const base = checkModifier(char.stats[sc.stat], sc.mastery, level, 0);
+  const attack = base + conditionPenalty(char.play.conditions, sc.stat, 'attack'); // prone: −2 to attack rolls, not the DC
+  const dc = 10 + base + conditionPenalty(char.play.conditions, sc.stat);
 
   const set = (fn: (s: Spellcasting) => Spellcasting) => update(c => ({ ...c, spellcasting: fn(c.spellcasting) }));
   const ranks = Array.from({ length: top }, (_, i) => i + 1);

@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/button';
 import { Text } from '../../components/ui/text';
 import { useCharacters } from '../../hooks/useCharacters';
 import { useOrigins } from '../../hooks/useSheet';
-import { classChoiceKey } from '../../utils/build';
+import { classChoiceKey, dropSlot } from '../../utils/build';
 import { cn } from '../../lib/utils';
 import { colors } from '../../constants/theme';
 
@@ -25,11 +25,8 @@ export default function OptionScreen() {
 
   const choose = (id: string) => {
     update(c => {
-      // Choices made for the previous option (and bonus feats it granted) no longer apply.
-      const gone = (k: string) => k.startsWith(`${key}#`) || k.endsWith(`-${key}`) || k.includes(`-${key}#`);
-      const choices = Object.fromEntries(Object.entries(c.build.choices).filter(([k]) => !gone(k)));
-      const feats = Object.fromEntries(Object.entries(c.build.feats).filter(([k]) => !gone(k)));
-      return { ...c, build: { ...c.build, feats, choices: { ...choices, [key]: id } } };
+      const build = dropSlot(c.build, key);
+      return { ...c, build: { ...build, choices: { ...build.choices, [key]: id } } };
     });
     router.back();
   };

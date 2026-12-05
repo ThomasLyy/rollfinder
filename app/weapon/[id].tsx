@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { Segmented } from '../../components/ui/segmented';
 import { Stepper } from '../../components/ui/stepper';
 import { Text } from '../../components/ui/text';
 import { useCharacters } from '../../hooks/useCharacters';
+import { useConfirm } from '../../hooks/useConfirm';
 import { useSheet } from '../../hooks/useSheet';
 import { DAMAGE_DICE, damageTypes, masteryRanks, Weapon } from '../../types/character';
 import { checkModifier, damageText, formatMod, weaponDamage } from '../../utils/rules';
@@ -60,9 +61,10 @@ export default function WeaponScreen() {
   const char = useSheet();
   const weapon = char.weapons.find(w => w.id === id);
 
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const [confirmDelete, remove] = useConfirm(() => {
+    update(c => ({ ...c, weapons: c.weapons.filter(w => w.id !== id) }));
+    router.back();
+  });
 
   if (!weapon) {
     return (
@@ -75,17 +77,6 @@ export default function WeaponScreen() {
 
   const set = (change: Partial<Weapon>) =>
     update(c => ({ ...c, weapons: c.weapons.map(w => (w.id === id ? { ...w, ...change } : w)) }));
-
-  const remove = () => {
-    clearTimeout(timer.current);
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      timer.current = setTimeout(() => setConfirmDelete(false), 3000);
-      return;
-    }
-    update(c => ({ ...c, weapons: c.weapons.filter(w => w.id !== id) }));
-    router.back();
-  };
 
   const attack = checkModifier(char.stats[weapon.stat], weapon.mastery, char.niveau, weapon.bonusEquip);
   const dmg = damageText(weaponDamage(weapon, char.stats.FOR));

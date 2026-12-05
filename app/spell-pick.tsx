@@ -9,7 +9,7 @@ import { Segmented } from '../components/ui/segmented';
 import { Stepper } from '../components/ui/stepper';
 import { Trait } from '../components/ui/badge';
 import { Text } from '../components/ui/text';
-import { Spell, traitLabel, useSpells } from '../data';
+import { rarityLabel, Spell, traitLabel, useSpells } from '../data';
 import { useCharacters } from '../hooks/useCharacters';
 import { useSheet } from '../hooks/useSheet';
 import { actionText, defenseText, topRank } from '../utils/spells';
@@ -17,7 +17,6 @@ import { cn, fold } from '../lib/utils';
 
 type Kind = 'spell' | 'cantrip' | 'focus';
 const kinds = [{ value: 'spell', label: 'Sorts' }, { value: 'cantrip', label: 'Tours de magie' }, { value: 'focus', label: 'Focalisés' }] as const;
-const rarityLabel: Record<string, string> = { uncommon: 'peu courant', rare: 'rare', unique: 'unique' };
 
 // Add a spell to the repertoire or the prepared list. Spells of the character's tradition, up to the top rank.
 export default function SpellPickScreen() {

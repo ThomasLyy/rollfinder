@@ -95,6 +95,13 @@ export function dropFeats(build: Build, category: 'ancestry' | 'heritage' | 'bac
     const keep = <T,>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([k]) => !gone(k)));
     return { ...build, feats: keep(build.feats), choices: keep(build.choices) };
 }
+// A new pick in a slot makes what hung off the old one invalid: its choices, and the bonus feats it granted
+// (keys ending in "-<slot>") with their own choices.
+export function dropSlot(build: Build, key: string): Build {
+    const gone = (k: string) => k.startsWith(`${key}#`) || k.endsWith(`-${key}`) || k.includes(`-${key}#`);
+    const keep = <T,>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([k]) => !gone(k)));
+    return { ...build, feats: keep(build.feats), choices: keep(build.choices) };
+}
 // level: highest feat level allowed; at: character level where the slot is gained (differs for bonus feats).
 // fixed: the feat or class feature the slot always holds (background feat, class option, class feature).
 // archetype: free-archetype slot, archetype feats only.

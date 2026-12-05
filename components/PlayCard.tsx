@@ -20,7 +20,7 @@ export function PlayCard() {
   const { play, shield } = char;
   const [amount, setAmount] = useState('');
   const maxHp = char.maxHp ?? play.maxHp - char.niveau * (play.conditions.drained ?? 0);
-  const hp = maxHp - play.damage;
+  const hp = Math.max(0, maxHp - play.damage);
 
   const setPlay = (fn: (p: PlayState) => PlayState) => update(c => ({ ...c, play: fn(c.play) }));
   const setShield = (s: Shield | null) => update(c => ({ ...c, shield: s }));

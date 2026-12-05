@@ -1,6 +1,6 @@
 import { expect, test } from '@jest/globals';
 import {
-    abilityMods, armorClass, boostSlots, builtCharacter, checkPrereqs, chosenBoosts, classRanks, dropFeats, FeatEffects, featSlots, featsForSlot,
+    abilityMods, armorClass, boostSlots, builtCharacter, checkPrereqs, chosenBoosts, classRanks, dropFeats, dropSlot, FeatEffects, featSlots, featsForSlot,
     GameData, intIncreasedAt, Origins, parseSlot, PrereqContext, skillRanks, splitPrereq, weaponSpecialization,
 } from './build';
 import { Build, newCharacter, newWeapon } from '../types/character';
@@ -91,6 +91,16 @@ test('feat effects: chosen skill, save, lore, HP, bonus feat slot', () => {
 test('changing class drops class feats, the bonus feats they granted and their choices', () => {
     const b = build({ feats: { 'class-1': 'a', 'general-1-class-1': 'b', 'ancestry-1': 'c', 'general-3': 'd' }, choices: { 'general-1-class-1#0': 'x', 'general-3#0': 'y' } });
     expect(dropFeats(b, 'class')).toMatchObject({ feats: { 'ancestry-1': 'c', 'general-3': 'd' }, choices: { 'general-3#0': 'y' } });
+});
+
+test('a new pick in a slot drops its choices and the bonus feats it granted, nested too', () => {
+    const b = build({
+        feats: { 'ancestry-1': 'a', 'class-1-ancestry-1': 'b', 'skill-1-class-1-ancestry-1': 'c', 'ancestry-11': 'd' },
+        choices: { 'ancestry-1#0': 'x', 'class-1-ancestry-1#0': 'y', 'ancestry-11#0': 'z' },
+    });
+    const out = dropSlot(b, 'ancestry-1');
+    expect(out.feats).toEqual({ 'ancestry-1': 'a', 'ancestry-11': 'd' });
+    expect(out.choices).toEqual({ 'ancestry-11#0': 'z' });
 });
 
 test('feat slots and options', () => {

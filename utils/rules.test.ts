@@ -110,6 +110,8 @@ test('HP: damage eats temporary HP first, stays within 0..max', () => {
     expect(applyHp(p, 20, 8)).toMatchObject({ temp: 0, damage: 3 });
     expect(applyHp(p, 20, 100).damage).toBe(20);
     expect(applyHp({ ...p, damage: 4 }, 20, -10).damage).toBe(0);
+    // Max HP dropped below the damage taken (drained, lower level): healing counts from 0 HP.
+    expect(applyHp({ ...p, damage: 30 }, 15, -5).damage).toBe(10);
 });
 
 test('export / import a character: new id, no history, junk refused', () => {
@@ -125,6 +127,12 @@ test('export / import a character: new id, no history, junk refused', () => {
     expect(bad({ stats: null })).toBeNull();
     expect(bad({ niveau: 999 })).toBeNull();
     expect(bad({ spellcasting: { spells: 3 } })).toBeNull();
+    expect(bad({ build: { ...c.build, skills: { free: 5 } } })).toBeNull();
+    expect(bad({ build: { ...c.build, boosts: { '1': 'FOR' } } })).toBeNull();
+    expect(bad({ lores: [null] })).toBeNull();
+    expect(bad({ lores: [{ id: 1, name: 'x' }] })).toBeNull();
+    // A weapon name that is not text is made text, so the screens can trim it.
+    expect(bad({ weapons: [{ name: 5 }] })!.weapons[0].name).toBe('5');
 });
 
 test('rollDie stays in range', () => {
