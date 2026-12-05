@@ -1,13 +1,13 @@
 import React from 'react';
 import { Animated, View } from 'react-native';
 import { RollEntry } from '../types/dice';
-import { describeEntry, formatMod, naturalResult } from '../utils/rules';
+import { describeEntry, naturalResult } from '../utils/rules';
 import { useRollAnimation } from '../hooks/useRollAnimation';
 import { cn } from '../lib/utils';
 import { Text } from './ui/text';
 import { Trait } from './ui/badge';
 import { NaturalBurst } from './NaturalBurst';
-import { RollingDice } from './RollingDice';
+import { Dice3D } from './Dice3D';
 
 export function RollResultDisplay({ result }: { result: RollEntry | null }) {
     const anim = useRollAnimation(result);
@@ -25,15 +25,8 @@ export function RollResultDisplay({ result }: { result: RollEntry | null }) {
         <View className="items-center py-1" accessible accessibilityLiveRegion="polite"
             accessibilityLabel={`${result.label ? result.label + ', ' : ''}total ${result.total}`}>
             {result.label && <Text className="text-sm font-semibold text-muted-foreground">{result.label}</Text>}
-            <View className="mt-2 flex-row items-center justify-center">
-                <RollingDice dice={dice} face={anim.face} progress={anim.progress} throwId={result.id}
-                    size={dice.length === 1 ? 64 : dice.length <= 4 ? 50 : 40} />
-                {result.modifier !== 0 && (
-                    <View className="ml-2 rounded-sm bg-primary/10 px-2 py-1">
-                        <Text className="text-sm font-semibold text-primary">{formatMod(result.modifier)}</Text>
-                    </View>
-                )}
-            </View>
+            <Dice3D dice={dice} animate={anim.throwing} throwId={result.id}
+                size={dice.length === 1 ? 84 : dice.length <= 4 ? 64 : 48} />
             <Animated.View style={anim.totalStyle}>
                 <NaturalBurst kind={nat} play={anim.settled} size={110}>
                     <Text className={cn(
