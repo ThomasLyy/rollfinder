@@ -3,6 +3,7 @@ import { Animated, Pressable, View } from 'react-native';
 import { RollEntry } from '../types/dice';
 import { describeEntry, naturalResult } from '../utils/rules';
 import { useRollAnimation } from '../hooks/useRollAnimation';
+import { NaturalBurst } from './NaturalBurst';
 import { cn } from '../lib/utils';
 import { Text } from './ui/text';
 
@@ -53,13 +54,15 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
                         {nat === 'crit' ? '  ·  20 naturel' : nat === 'fumble' ? '  ·  1 naturel' : ''}
                     </Text>
                 </View>
-                <Animated.View style={roll.style}>
-                    <Text className={cn(
-                        'ml-3 font-serif-xbold text-4xl tabular-nums',
-                        roll.rolling && 'text-muted-foreground', nat === 'crit' && 'text-success', nat === 'fumble' && 'text-destructive',
-                    )}>
-                        {roll.total(shown)}
-                    </Text>
+                <Animated.View style={[roll.style, { marginLeft: 12 }]}>
+                    <NaturalBurst kind={nat} play={roll.settled} size={64}>
+                        <Text className={cn(
+                            'font-serif-xbold text-4xl tabular-nums',
+                            roll.rolling && 'text-muted-foreground', nat === 'crit' && 'text-success', nat === 'fumble' && 'text-destructive',
+                        )}>
+                            {roll.total(shown)}
+                        </Text>
+                    </NaturalBurst>
                 </Animated.View>
             </Pressable>
         </Animated.View>
