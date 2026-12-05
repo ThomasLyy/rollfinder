@@ -4,6 +4,7 @@ import { RollEntry } from '../types/dice';
 import { describeEntry, naturalResult } from '../utils/rules';
 import { useRollAnimation } from '../hooks/useRollAnimation';
 import { NaturalBurst } from './NaturalBurst';
+import { RollingDice } from './RollingDice';
 import { cn } from '../lib/utils';
 import { Text } from './ui/text';
 
@@ -26,7 +27,7 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
 
     if (!shown) return null;
     const nat = roll.rolling ? null : naturalResult(shown.rolls, shown.kind);
-    const d20 = shown.rolls.length === 1 && shown.rolls[0].sides === 20 ? roll.face(shown.rolls[0]) : null;
+    const dice = [...shown.rolls, ...(shown.extraRolls ?? [])];
 
     return (
         <Animated.View
@@ -50,17 +51,20 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
                     <Text className="font-bold" numberOfLines={1}>{shown.label}</Text>
                     <Text className="mt-0.5 text-sm tabular-nums text-muted-foreground">
                         {describeEntry(shown)}
-                        {d20 !== null ? `  ·  d20 = ${d20}` : `  ·  [${[...shown.rolls, ...(shown.extraRolls ?? [])].map(roll.face).join(' · ')}]`}
+                        {dice.length > 4 && `  ·  [${dice.map(roll.face).join(' · ')}]` /* too many to draw */}
                         {nat === 'crit' ? '  ·  20 naturel' : nat === 'fumble' ? '  ·  1 naturel' : ''}
                     </Text>
                 </View>
-                <Animated.View style={[roll.style, { marginLeft: 12 }]}>
+                {dice.length <= 4 && (
+                    <RollingDice dice={dice} face={roll.face} progress={roll.progress} throwId={shown.id} size={34} />
+                )}
+                <Animated.View style={[roll.totalStyle, { marginLeft: 12 }]}>
                     <NaturalBurst kind={nat} play={roll.settled} size={64}>
                         <Text className={cn(
                             'font-serif-xbold text-4xl tabular-nums',
-                            roll.rolling && 'text-muted-foreground', nat === 'crit' && 'text-success', nat === 'fumble' && 'text-destructive',
+                            nat === 'crit' && 'text-success', nat === 'fumble' && 'text-destructive',
                         )}>
-                            {roll.total(shown)}
+                            {shown.total}
                         </Text>
                     </NaturalBurst>
                 </Animated.View>
