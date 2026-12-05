@@ -5,6 +5,7 @@ import { describeEntry, naturalResult } from '../utils/rules';
 import { useRollAnimation } from '../hooks/useRollAnimation';
 import { NaturalBurst } from './NaturalBurst';
 import { Dice3D } from './Dice3D';
+import { useT } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { Text } from './ui/text';
 
@@ -13,6 +14,7 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
     const anim = useRef(new Animated.Value(0)).current;
     const [shown, setShown] = useState<RollEntry | null>(null);
     const roll = useRollAnimation(entry);
+    const t = useT();
 
     useEffect(() => {
         if (!entry) return;
@@ -41,7 +43,7 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
             <Pressable
                 onPress={() => setShown(null)}
                 accessibilityLabel={`${shown.label}, total ${shown.total}`}
-                accessibilityHint="Appuyer pour fermer"
+                accessibilityHint={t('Appuyer pour fermer')}
                 className={cn(
                     'w-full max-w-[496px] flex-row items-center rounded-lg border border-border border-l-4 bg-card px-4 py-3 shadow-lg',
                     nat === 'crit' ? 'border-l-success' : nat === 'fumble' ? 'border-l-destructive' : 'border-l-primary',
@@ -52,7 +54,7 @@ export function RollToast({ entry }: { entry: RollEntry | null }) {
                     <Text className="mt-0.5 text-sm tabular-nums text-muted-foreground">
                         {describeEntry(shown)}
                         {dice.length > 4 && `  ·  [${dice.map(roll.face).join(' · ')}]` /* too many to draw */}
-                        {nat === 'crit' ? '  ·  20 naturel' : nat === 'fumble' ? '  ·  1 naturel' : ''}
+                        {nat ? `  ·  ${t(nat === 'crit' ? '20 naturel' : '1 naturel')}` : ''}
                     </Text>
                 </View>
                 {dice.length <= 4 && (

@@ -18,6 +18,7 @@ import {
 } from '../../utils/build';
 import { cn } from '../../lib/utils';
 import { useColors } from '../../constants/theme';
+import { nameOf, useT } from '../../lib/i18n';
 
 const boostTitle: Record<string, string> = { ancestry: "Primes d'ascendance", background: "Primes d'historique", class: 'Prime de classe' };
 
@@ -30,6 +31,7 @@ type Row ={ key: string; title: string; value?: string; done: boolean; href?: Hr
 export default function BuildScreen() {
   const { active: char, update } = useCharacters();
   const o = useOrigins();
+  const t = useT();
   const { build, niveau } = char;
   const feats = useFeats() ?? []; // names appear once the feat list has loaded
   const slots = featSlots(o, niveau, build, gameData.effects);
@@ -37,11 +39,11 @@ export default function BuildScreen() {
   const boostRow = (source: string): Row => {
     const n = boostSlots(source, o, build).length;
     const chosen = chosenBoosts(build, source, o);
-    const missing = source === 'ancestry' ? "Choisis d'abord l'ascendance" : source === 'background' ? "Choisis d'abord l'historique" : undefined;
+    const missing = source === 'ancestry' ? t("Choisis d'abord l'ascendance") : source === 'background' ? t("Choisis d'abord l'historique") : undefined;
     return {
       key: `boost-${source}`,
-      title: boostTitle[source] ?? (source === '1' ? '4 primes libres' : n === 1 ? 'Prime de caractéristique' : 'Primes de caractéristique'),
-      value: chosen.filter(Boolean).join(', ') || undefined,
+      title: t(boostTitle[source] ?? (source === '1' ? '4 primes libres' : n === 1 ? 'Prime de caractéristique' : 'Primes de caractéristique')),
+      value: chosen.filter(Boolean).map(k => t(k!)).join(', ') || undefined,
       done: n > 0 && chosen.every(Boolean),
       href: n ? { pathname: '/build/boosts/[source]', params: { source } } : undefined,
       disabledHint: n ? undefined : missing,
@@ -51,7 +53,7 @@ export default function BuildScreen() {
   const skillRow = (key: string, title: string): Row => {
     const k = build.skills[key]?.[0];
     return {
-      key: `skills-${key}`, title, value: k ? skillList.find(s => s.key === k)?.label : undefined, done: !!k,
+      key: `skills-${key}`, title, value: k ? t(skillList.find(s => s.key === k)?.label ?? k) : undefined, done: !!k,
       href: { pathname: '/build/skills/[slot]', params: { slot: key } },
     };
   };
@@ -63,25 +65,25 @@ export default function BuildScreen() {
       const choicesDone = (o.cls?.skillChoices ?? []).every((opts, i) => opts.includes(build.skills.choice?.[i] ?? ''));
       const free = freePicks(build, o);
       rows.push({
-        key: 'skills-initial', title: 'Compétences formées',
-        value: [...grantedSkills(build, o), ...free].map(k => skillList.find(s => s.key === k)?.label ?? k).join(', ') || undefined,
+        key: 'skills-initial', title: t('Compétences formées'),
+        value: [...grantedSkills(build, o), ...free].map(k => t(skillList.find(s => s.key === k)?.label ?? k)).join(', ') || undefined,
         done: choicesDone && free.length >= freeSkillCount(build, o),
         href: { pathname: '/build/skills/[slot]', params: { slot: 'initial' } },
       });
     }
     if (boostLevels(build).includes(level)) {
       rows.push(boostRow(String(level)));
-      if (intIncreasedAt(build, o, level)) rows.push(skillRow(`int-${level}`, 'Compétence (Intelligence +1)'));
+      if (intIncreasedAt(build, o, level)) rows.push(skillRow(`int-${level}`, t('Compétence (Intelligence +1)')));
     }
-    if (o.cls?.skillIncreaseLevels.includes(level)) rows.push(skillRow(String(level), 'Amélioration de compétence'));
+    if (o.cls?.skillIncreaseLevels.includes(level)) rows.push(skillRow(String(level), t('Amélioration de compétence')));
     // Choices the feat or option in a slot asks for (skill to train, save to improve, Lore name).
-    const choiceRows = (slot: FeatSlot, name = 'Don') =>
+    const choiceRows = (slot: FeatSlot, name = t('Don')) =>
       (gameData.effects[slotFeat(build, slot) ?? ''] ?? []).forEach((e, i) => {
         if (e.type !== 'rankChoice' && e.type !== 'lore') return;
         const key = choiceKey(slot.key, i);
         const pick = build.choices[key];
         rows.push({
-          key, title: `${name} : ${e.type === 'lore' ? 'connaissance' : 'choix'}`, indent: true,
+          key, title: `${name} : ${t(e.type === 'lore' ? 'connaissance' : 'choix')}`, indent: true,
           value: pick ? (e.type === 'lore' ? pick : targetLabel(pick)) : undefined, done: !!pick,
           href: { pathname: '/build/choice', params: { slot: slot.key, effect: String(i) } },
         });
@@ -89,9 +91,9 @@ export default function BuildScreen() {
     for (const c of (o.cls?.choices ?? []).filter(c => c.level === level)) {
       const key = classChoiceKey(c);
       const option = c.options.find(op => op.id === build.choices[key]);
-      rows.push({ key, title: c.name, value: option?.name, done: !!option, href: { pathname: '/build/option', params: { key } } });
+      rows.push({ key, title: nameOf(c as { name: string }), value: option && nameOf(option), done: !!option, href: { pathname: '/build/option', params: { key } } });
       const slot = slots.find(s => s.key === key);
-      if (slot && option) choiceRows(slot, option.name);
+      if (slot && option) choiceRows(slot, nameOf(option));
     }
     for (const slot of slots.filter(s => s.at === level)) {
       if (slot.key.startsWith('class-feature-') || slot.key === 'heritage') { choiceRows(slot, grantedName(o, slot.fixed!)); continue; }
@@ -99,27 +101,27 @@ export default function BuildScreen() {
       const feat = feats.find(f => f.id === slotFeat(build, slot));
       rows.push({
         key: slot.key,
-        title: slot.fixed ? (slot.key.startsWith('heritage') ? "Don d'héritage" : "Don d'historique") : `${slotTitle(slot)}${slot.parent ? ` (bonus, niv. ${slot.level})` : ''}`,
-        value: feat?.name, done: !!slotFeat(build, slot), indent: !!slot.parent,
+        title: slot.fixed ? t(slot.key.startsWith('heritage') ? "Don d'héritage" : "Don d'historique") : `${slotTitle(slot)}${slot.parent ? t(' (bonus, niv. {n})', { n: slot.level }) : ''}`,
+        value: feat && nameOf(feat), done: !!slotFeat(build, slot), indent: !!slot.parent,
         href: slot.fixed ? undefined : { pathname: '/build/feat/[slot]', params: { slot: slot.key } },
       });
-      choiceRows(slot, feat?.name);
+      choiceRows(slot, feat && nameOf(feat));
     }
     return rows;
   };
 
   return (
     <Screen
-      kicker={char.name.trim() || 'Sans nom'}
-      title="Construction"
-      right={<Stepper value={niveau} min={1} max={20} label="Niveau" onChange={n => update(c => ({ ...c, niveau: n }))} />}
+      kicker={char.name.trim() || t('Sans nom')}
+      title={t('Construction')}
+      right={<Stepper value={niveau} min={1} max={20} label={t('Niveau')} onChange={n => update(c => ({ ...c, niveau: n }))} />}
     >
       <OriginsCard />
       <Card>
-        <CardHeader title="Règles optionnelles" />
+        <CardHeader title={t('Règles optionnelles')} />
         <View className="flex-row flex-wrap gap-2">
           {variantLabels.map(([k, label]) => (
-            <Chip key={k} label={label} selected={!!build.variants?.[k]} onPress={() => update(c => {
+            <Chip key={k} label={t(label)} selected={!!build.variants?.[k]} onPress={() => update(c => {
               const variants = { ...c.build.variants, [k]: !c.build.variants?.[k] };
               // Level-up boosts change shape with gradual boosts: start them over.
               const boosts = k !== 'gradualBoosts' ? c.build.boosts
@@ -131,9 +133,9 @@ export default function BuildScreen() {
       </Card>
       {!o.cls ? (
         <Card className="items-center py-6">
-          <Text className="font-serif-bold text-lg">Choisis une classe</Text>
+          <Text className="font-serif-bold text-lg">{t('Choisis une classe')}</Text>
           <Text className="mt-1 text-center text-sm text-muted-foreground">
-            Les choix de chaque niveau (primes, compétences, dons) apparaîtront ici.
+            {t('Les choix de chaque niveau (primes, compétences, dons) apparaîtront ici.')}
           </Text>
         </Card>
       ) : (
@@ -147,18 +149,19 @@ export default function BuildScreen() {
 
 function LevelCard({ level, rows, o }: { level: number; rows: Row[]; o: Origins }) {
   const colors = useColors();
+  const t = useT();
   const features = (o.cls?.features ?? []).filter(f => f.level === level);
   const todo = rows.filter(r => !r.done && r.href).length;
   return (
     <Card>
       <CardHeader
-        title={`Niveau ${level}`}
+        title={t('Niveau {n}', { n: level })}
         right={<Text className={cn('text-xs font-bold uppercase tracking-widest', todo ? 'text-primary' : 'text-success')}>
-          {todo ? `${todo} à choisir` : 'Complet'}
+          {todo ? t('{n} à choisir', { n: todo }) : t('Complet')}
         </Text>}
       />
       {features.length > 0 && (
-        <Text className="mb-1 text-xs text-muted-foreground">Aptitudes : {features.map(f => f.name).join(', ')}</Text>
+        <Text className="mb-1 text-xs text-muted-foreground">{t('Aptitudes : {list}', { list: features.map(f => nameOf(f as { name: string })).join(', ') })}</Text>
       )}
       {rows.map((r, i) => (
         <Pressable
@@ -166,7 +169,7 @@ function LevelCard({ level, rows, o }: { level: number; rows: Row[]; o: Origins 
           disabled={!r.href}
           onPress={() => r.href && router.push(r.href)}
           accessibilityRole="button"
-          accessibilityLabel={`${r.title} : ${r.value ?? 'à choisir'}`}
+          accessibilityLabel={`${r.title} : ${r.value ?? t('à choisir')}`}
           className={cn('flex-row items-center py-2.5 active:bg-secondary', i > 0 && 'border-t border-border', !r.href && !r.done && 'opacity-50', r.indent && 'pl-5')}
         >
           <View className="mr-2.5">
@@ -175,7 +178,7 @@ function LevelCard({ level, rows, o }: { level: number; rows: Row[]; o: Origins 
           <View className="flex-1">
             <Text className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{r.title}</Text>
             <Text className={cn('font-semibold', !r.value && 'text-muted-foreground')} numberOfLines={2}>
-              {r.value ?? r.disabledHint ?? 'À choisir…'}
+              {r.value ?? r.disabledHint ?? t('À choisir…')}
             </Text>
           </View>
           <ChevronRight size={18} color={colors.faint} />

@@ -2,14 +2,16 @@ import React, { createContext, useContext, useEffect } from 'react';
 import { Platform, useColorScheme as useSystemScheme } from 'react-native';
 import { colorScheme } from 'nativewind';
 import { usePersistentState } from './usePersistentState';
+import { Lang, setLang } from '../lib/i18n';
 
 export type Theme = 'system' | 'light' | 'dark';
-export type Settings = { theme: Theme; diceAnimation: boolean };
+export type Settings = { theme: Theme; diceAnimation: boolean; language: Lang };
 
 const THEMES: Theme[] = ['system', 'light', 'dark'];
 export const normalizeSettings = (s: any): Settings => ({
     theme: THEMES.includes(s?.theme) ? s.theme : 'system',
     diceAnimation: s?.diceAnimation !== false,
+    language: s?.language === 'en' ? 'en' : 'fr',
 });
 
 type Store = [Settings, (change: Partial<Settings>) => void];
@@ -18,6 +20,7 @@ const Ctx = createContext<Store | null>(null);
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
     const [settings, setSettings] = usePersistentState<Settings>('rollfinder:settings', () => normalizeSettings(null), normalizeSettings);
     const system = useSystemScheme();
+    setLang(settings.language); // before the children render, so `t` already answers in the new language
 
     useEffect(() => {
         if (Platform.OS === 'web') {
@@ -27,6 +30,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
             document.documentElement.classList.toggle('dark', dark);
         } else colorScheme.set(settings.theme); // native: 'system' hands the choice back to the OS
     }, [settings.theme, system]);
+
+    useEffect(() => {
+        if (Platform.OS === 'web') document.documentElement.lang = settings.language;
+    }, [settings.language]);
 
     const store: Store = [settings, change => setSettings(s => ({ ...s, ...change }))];
     return <Ctx.Provider value={store}>{children}</Ctx.Provider>;

@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { DICE, DiceType } from '../types/dice';
 import { cn } from '../lib/utils';
 import { Text } from './ui/text';
+import { useT } from '../lib/i18n';
 
 interface Props {
     quantities: Partial<Record<DiceType, number>>;
@@ -11,6 +12,7 @@ interface Props {
 
 // Tap a die to add one, tap the corner badge to remove one, long-press to clear it.
 export function DiceSelector({ quantities, onChange }: Props) {
+    const t = useT();
     return (
         <View className="-mx-1 flex-row flex-wrap">
             {DICE.map(sides => {
@@ -22,8 +24,8 @@ export function DiceSelector({ quantities, onChange }: Props) {
                             onPress={() => onChange(sides, qty + 1)}
                             onLongPress={() => onChange(sides, 0)}
                             accessibilityRole="button"
-                            accessibilityLabel={`d${sides}, ${qty} sélectionné${qty > 1 ? 's' : ''}`}
-                            accessibilityHint="Ajoute un dé. Appui long pour retirer tous ces dés."
+                            accessibilityLabel={t(qty > 1 ? 'd{sides}, {n} sélectionnés' : 'd{sides}, {n} sélectionné', { sides, n: qty })}
+                            accessibilityHint={t('Ajoute un dé. Appui long pour retirer tous ces dés.')}
                             className={cn(
                                 'h-[68px] items-center justify-center rounded-md border-2 active:scale-95',
                                 active ? 'border-primary bg-primary/10' : 'border-transparent bg-secondary',
@@ -39,7 +41,7 @@ export function DiceSelector({ quantities, onChange }: Props) {
                                 onPress={() => onChange(sides, qty - 1)}
                                 hitSlop={8}
                                 accessibilityRole="button"
-                                accessibilityLabel={`Retirer un d${sides}`}
+                                accessibilityLabel={t('Retirer un d{sides}', { sides })}
                                 className="absolute right-0 top-0 h-6 w-6 items-center justify-center rounded-full border border-accent bg-trait"
                             >
                                 <Text className="text-sm font-bold leading-4 text-trait-foreground">−</Text>

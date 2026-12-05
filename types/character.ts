@@ -1,4 +1,5 @@
 import { RollEntry } from './dice';
+import { t } from '../lib/i18n';
 
 export type MasteryRank = "inexpérimenté" | "qualifié" | "expert" | "maître" | "légendaire";
 
@@ -138,7 +139,7 @@ export const savesList: { key: string; label: string; carac: StatKey }[] = [
 
 export const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
-export const newCharacter = (name = "Nouveau personnage"): Character => ({
+export const newCharacter = (name = t("Nouveau personnage")): Character => ({
     id: newId(),
     name,
     niveau: 1,

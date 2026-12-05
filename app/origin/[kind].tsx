@@ -12,12 +12,14 @@ import { heritagesFor, OriginEntry, OriginKind, originLists, originTitles, rarit
 import { dropFeats } from '../../utils/build';
 import { cn, fold } from '../../lib/utils';
 import { useColors } from '../../constants/theme';
+import { getLang, nameOf, useT } from '../../lib/i18n';
 
 export default function OriginScreen() {
   const insets = useSafeAreaInsets();
   const { kind } = useLocalSearchParams<{ kind: OriginKind }>();
   const { active: char, update } = useCharacters();
   const colors = useColors();
+  const t = useT();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const selected = char.origins[kind];
@@ -48,12 +50,12 @@ export default function OriginScreen() {
       <View className="w-full max-w-[520px] self-center px-3 pt-3">
         <View className="mx-1 mb-3 mt-3 flex-row items-end justify-between">
           <View className="flex-1">
-            <Text className="text-xs font-bold uppercase tracking-widest text-primary">{char.name.trim() || 'Sans nom'}</Text>
-            <Text accessibilityRole="header" className="font-serif-xbold text-3xl leading-9">{originTitles[kind]}</Text>
+            <Text className="text-xs font-bold uppercase tracking-widest text-primary">{char.name.trim() || t('Sans nom')}</Text>
+            <Text accessibilityRole="header" className="font-serif-xbold text-3xl leading-9">{t(originTitles[kind])}</Text>
           </View>
-          <Button size="sm" variant="outline" onPress={() => router.back()}><Text>Fermer</Text></Button>
+          <Button size="sm" variant="outline" onPress={() => router.back()}><Text>{t('Fermer')}</Text></Button>
         </View>
-        <Input value={query} onChangeText={setQuery} placeholder="Rechercher" accessibilityLabel={`Rechercher ${originTitles[kind]}`}
+        <Input value={query} onChangeText={setQuery} placeholder={t('Rechercher')} accessibilityLabel={t('Rechercher {name}', { name: t(originTitles[kind]) })}
           className="mb-3" autoCorrect={false} />
       </View>
 
@@ -62,7 +64,7 @@ export default function OriginScreen() {
         keyExtractor={e => e.id}
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="w-full max-w-[520px] self-center px-3 pb-10"
-        ListEmptyComponent={<Text className="mt-6 text-center text-muted-foreground">Aucun résultat.</Text>}
+        ListEmptyComponent={<Text className="mt-6 text-center text-muted-foreground">{t('Aucun résultat.')}</Text>}
         renderItem={({ item: e }) => {
           const isOpen = open === e.id;
           const on = selected === e.id;
@@ -71,18 +73,18 @@ export default function OriginScreen() {
               <Pressable onPress={() => setOpen(isOpen ? null : e.id)} accessibilityRole="button"
                 accessibilityState={{ expanded: isOpen, selected: on }} className="flex-row items-center px-4 py-3 active:bg-secondary">
                 <View className="flex-1">
-                  <Text className={cn('font-serif-bold text-lg', on && 'text-primary')}>{e.name}</Text>
+                  <Text className={cn('font-serif-bold text-lg', on && 'text-primary')}>{nameOf(e)}</Text>
                   <Text className="text-xs text-muted-foreground">
-                    {e.nameEn !== e.name ? `${e.nameEn} · ` : ''}{e.source}
+                    {getLang() === 'fr' && e.nameEn !== e.name ? `${e.nameEn} · ` : ''}{e.source}
                   </Text>
                 </View>
-                {rarityLabel[e.rarity] && <Trait label={rarityLabel[e.rarity]} />}
+                {rarityLabel[e.rarity] && <Trait label={t(rarityLabel[e.rarity])} />}
                 {on && <View className="ml-2"><Check size={20} color={colors.accent} /></View>}
               </Pressable>
               {isOpen && (
                 <View className="border-t border-border px-4 pb-4 pt-3">
-                  <Text className="mb-3 text-sm leading-5">{e.description || 'Pas de description.'}</Text>
-                  <Button onPress={() => choose(e)}><Text>{on ? 'Déjà choisi' : `Choisir ${e.name}`}</Text></Button>
+                  <Text className="mb-3 text-sm leading-5">{e.description || t('Pas de description.')}</Text>
+                  <Button onPress={() => choose(e)}><Text>{on ? t('Déjà choisi') : t('Choisir {name}', { name: nameOf(e) })}</Text></Button>
                 </View>
               )}
             </View>

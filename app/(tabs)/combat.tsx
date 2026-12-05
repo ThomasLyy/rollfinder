@@ -14,17 +14,18 @@ import { useSheet } from '../../hooks/useSheet';
 import { newWeapon, Weapon } from '../../types/character';
 import { checkModifier, conditionPenalty, damageText, formatMod, mapPenalty, rollDice, rollDie, weaponDamage } from '../../utils/rules';
 import { useColors } from '../../constants/theme';
-
-const attackOptions = [
-  { value: 1, label: '1re attaque' },
-  { value: 2, label: '2e' },
-  { value: 3, label: '3e+' },
-] as const;
+import { t, useT } from '../../lib/i18n';
 
 export default function CombatScreen() {
   const { update, roll, lastRoll } = useCharacters();
   const colors = useColors();
+  const t = useT();
   const char = useSheet(); // builder-derived ability scores when built
+  const attackOptions = [
+    { value: 1, label: t('1re attaque') },
+    { value: 2, label: t('2e') },
+    { value: 3, label: t('3e+') },
+  ] as const;
   const [attackNo, setAttackNo] = useState<1 | 2 | 3>(1);
 
   const addWeapon = () => {
@@ -34,21 +35,21 @@ export default function CombatScreen() {
   };
 
   return (
-    <Screen kicker={char.name} title="Combat" overlay={<RollToast entry={lastRoll} />}>
+    <Screen kicker={char.name} title={t('Combat')} overlay={<RollToast entry={lastRoll} />}>
       <Card>
-        <Text className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">Attaque du tour</Text>
-        <Segmented options={attackOptions} value={attackNo} onChange={setAttackNo} label="Attaque du tour" />
+        <Text className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">{t('Attaque du tour')}</Text>
+        <Segmented options={attackOptions} value={attackNo} onChange={setAttackNo} label={t('Attaque du tour')} />
         <Text className="mt-2 text-xs text-muted-foreground">
-          Pénalité d'attaques multiples : −5 / −10, ou −4 / −8 avec une arme agile.
+          {t("Pénalité d'attaques multiples : −5 / −10, ou −4 / −8 avec une arme agile.")}
         </Text>
       </Card>
 
       {char.weapons.length === 0 && (
         <Card className="items-center py-8">
           <Swords size={28} color={colors.faint} />
-          <Text className="mt-2 font-serif-bold text-lg">Aucune arme</Text>
+          <Text className="mt-2 font-serif-bold text-lg">{t('Aucune arme')}</Text>
           <Text className="mt-1 text-center text-sm text-muted-foreground">
-            Ajoute une arme pour lancer ses attaques et ses dégâts.
+            {t('Ajoute une arme pour lancer ses attaques et ses dégâts.')}
           </Text>
         </Card>
       )}
@@ -60,7 +61,7 @@ export default function CombatScreen() {
 
       <Button variant="outline" onPress={addWeapon}>
         <Plus size={18} color={colors.ink} />
-        <Text>Ajouter une arme</Text>
+        <Text>{t('Ajouter une arme')}</Text>
       </Button>
     </Screen>
   );
@@ -69,21 +70,22 @@ export default function CombatScreen() {
 type RollFn = ReturnType<typeof useCharacters>['roll'];
 
 const traitLabels = (w: Weapon) => [
-  w.agile && 'agile',
-  w.twoHand && `deux mains d${w.twoHand}`,
-  w.deadly && `mortelle d${w.deadly}`,
-  w.fatal && `fatale d${w.fatal}`,
-  w.forceful && 'énergique',
-  w.backstabber && 'traîtresse',
-].filter((t): t is string => !!t);
+  w.agile && t('agile'),
+  w.twoHand && t('deux mains d{n}', { n: w.twoHand }),
+  w.deadly && t('mortelle d{n}', { n: w.deadly }),
+  w.fatal && t('fatale d{n}', { n: w.fatal }),
+  w.forceful && t('énergique'),
+  w.backstabber && t('traîtresse'),
+].filter((s): s is string => !!s);
 
 function WeaponCard({ weapon: w, attackNo, niveau, str, atkStat, roll }: {
   weapon: Weapon; attackNo: 1 | 2 | 3; niveau: number; str: number; atkStat: number; roll: RollFn;
 }) {
   const colors = useColors();
+  useT();
   const [twoHanded, setTwoHanded] = useState(false);
   const [offGuard, setOffGuard] = useState(false);
-  const name = w.name.trim() || 'Arme sans nom';
+  const name = w.name.trim() || t('Arme sans nom');
   const penalty = mapPenalty(attackNo, w.agile);
   const attack = checkModifier(atkStat, w.mastery, niveau, w.bonusEquip) + penalty;
   const ctx = { attackNo, twoHanded, offGuard };
@@ -94,7 +96,7 @@ function WeaponCard({ weapon: w, attackNo, niveau, str, atkStat, roll }: {
   const rollDamage = (crit: boolean) => {
     const d = crit ? critDmg : weaponDamage(w, str, ctx);
     const extra = d.extra.flatMap(e => rollDice(e.count, e.die));
-    roll(`${name} · ${crit ? 'critique' : 'dégâts'} ${w.damageType}`, rollDice(d.count, d.die), d.modifier,
+    roll(`${name} · ${t(crit ? 'critique' : 'dégâts')} ${t(w.damageType)}`, rollDice(d.count, d.die), d.modifier,
       { kind: 'damage', doubled: crit, extra });
   };
 
@@ -108,41 +110,41 @@ function WeaponCard({ weapon: w, attackNo, niveau, str, atkStat, roll }: {
           onPress={() => router.push({ pathname: '/weapon/[id]', params: { id: w.id } })}
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel={`Configurer ${name}`}
+          accessibilityLabel={t('Configurer {name}', { name })}
           className="h-8 w-8 items-center justify-center rounded-md active:bg-secondary"
         >
           <Settings2 size={18} color={colors.muted} />
         </Pressable>
       </View>
       <View className="mb-3 flex-row flex-wrap items-center gap-1.5">
-        {traitLabels(w).map(t => <Trait key={t} label={t} />)}
+        {traitLabels(w).map(s => <Trait key={s} label={s} />)}
         <Text className="text-sm text-muted-foreground">
-          {w.stat} · {w.mastery} · {dmgFormula} {w.damageType}
+          {t(w.stat)} · {t(w.mastery)} · {dmgFormula} {t(w.damageType)}
         </Text>
       </View>
 
       {w.twoHand > 0 && (
-        <Segmented className="mb-2" label="Prise de l'arme" value={twoHanded ? 1 : 0} onChange={v => setTwoHanded(v === 1)}
-          options={[{ value: 0, label: `1 main · d${w.die}` }, { value: 1, label: `2 mains · d${w.twoHand}` }]} />
+        <Segmented className="mb-2" label={t("Prise de l'arme")} value={twoHanded ? 1 : 0} onChange={v => setTwoHanded(v === 1)}
+          options={[{ value: 0, label: t('1 main · d{n}', { n: w.die }) }, { value: 1, label: t('2 mains · d{n}', { n: w.twoHand }) }]} />
       )}
       {w.backstabber && (
-        <Segmented className="mb-2" label="Cible" value={offGuard ? 1 : 0} onChange={v => setOffGuard(v === 1)}
-          options={[{ value: 0, label: 'Cible normale' }, { value: 1, label: 'Prise au dépourvu' }]} />
+        <Segmented className="mb-2" label={t('Cible')} value={offGuard ? 1 : 0} onChange={v => setOffGuard(v === 1)}
+          options={[{ value: 0, label: t('Cible normale') }, { value: 1, label: t('Prise au dépourvu') }]} />
       )}
 
       <View className="flex-row gap-2">
-        <Button className="flex-1" onPress={() => roll(attackNo > 1 ? `${name} · ${attackNo}e attaque` : `${name} · attaque`, [{ sides: 20, value: rollDie(20) }], attack)}
-          accessibilityLabel={`Attaque ${name}, ${formatMod(attack)}`}>
-          <Text>Attaque {formatMod(attack)}</Text>
+        <Button className="flex-1" onPress={() => roll(`${name} · ${attackNo > 1 ? t('{n}e attaque', { n: attackNo }) : t('attaque')}`, [{ sides: 20, value: rollDie(20) }], attack)}
+          accessibilityLabel={t('Attaque {name}, {mod}', { name, mod: formatMod(attack) })}>
+          <Text>{t('Attaque {mod}', { mod: formatMod(attack) })}</Text>
         </Button>
       </View>
       <View className="mt-2 flex-row gap-2">
-        <Button variant="outline" className="flex-1" onPress={() => rollDamage(false)} accessibilityLabel={`Dégâts ${dmgFormula}`}>
-          <Text>Dégâts {dmgFormula}</Text>
+        <Button variant="outline" className="flex-1" onPress={() => rollDamage(false)} accessibilityLabel={t('Dégâts {f}', { f: dmgFormula })}>
+          <Text>{t('Dégâts {f}', { f: dmgFormula })}</Text>
         </Button>
         <Button variant="outline" className="flex-1" onPress={() => rollDamage(true)}
-          accessibilityLabel={`Dégâts critiques ${damageText(critDmg)} fois 2${critExtra}`}>
-          <Text>Critique ×2{critExtra}</Text>
+          accessibilityLabel={t('Dégâts critiques {f} fois 2{extra}', { f: damageText(critDmg), extra: critExtra })}>
+          <Text>{t('Critique ×2{extra}', { extra: critExtra })}</Text>
         </Button>
       </View>
     </Card>

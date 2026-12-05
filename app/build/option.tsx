@@ -11,6 +11,7 @@ import { useOrigins } from '../../hooks/useSheet';
 import { classChoiceKey, dropSlot } from '../../utils/build';
 import { cn } from '../../lib/utils';
 import { useColors } from '../../constants/theme';
+import { getLang, nameOf, useT } from '../../lib/i18n';
 
 // A class choice: rogue racket, bard muse, cleric doctrine…
 export default function OptionScreen() {
@@ -19,9 +20,10 @@ export default function OptionScreen() {
   const { active: char, update } = useCharacters();
   const o = useOrigins();
   const colors = useColors();
+  const t = useT();
   const [open, setOpen] = useState<string | null>(null);
   const choice = o.cls?.choices.find(c => classChoiceKey(c) === key);
-  if (!choice) return <View className="flex-1 bg-background p-6"><Text className="text-muted-foreground">Ce choix n'existe plus.</Text></View>;
+  if (!choice) return <View className="flex-1 bg-background p-6"><Text className="text-muted-foreground">{t("Ce choix n'existe plus.")}</Text></View>;
   const selected = char.build.choices[key];
 
   const choose = (id: string) => {
@@ -35,7 +37,7 @@ export default function OptionScreen() {
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <View className="w-full max-w-[520px] self-center px-3 pt-3">
-        <ModalHeader kicker={`${o.cls?.name} · niveau ${choice.level}`} title={choice.name} />
+        <ModalHeader kicker={t('{cls} · niveau {n}', { cls: o.cls ? nameOf(o.cls) : '', n: choice.level })} title={nameOf(choice as { name: string })} />
       </View>
       <FlatList
         data={choice.options}
@@ -49,15 +51,15 @@ export default function OptionScreen() {
               <Pressable onPress={() => setOpen(isOpen ? null : e.id)} accessibilityRole="button"
                 accessibilityState={{ expanded: isOpen, selected: on }} className="flex-row items-center px-4 py-3 active:bg-secondary">
                 <View className="flex-1">
-                  <Text className={cn('font-serif-bold text-lg', on && 'text-primary')}>{e.name}</Text>
-                  {e.nameEn !== e.name && <Text className="text-xs text-muted-foreground">{e.nameEn}</Text>}
+                  <Text className={cn('font-serif-bold text-lg', on && 'text-primary')}>{nameOf(e)}</Text>
+                  {getLang() === 'fr' && e.nameEn !== e.name && <Text className="text-xs text-muted-foreground">{e.nameEn}</Text>}
                 </View>
                 {on && <Check size={20} color={colors.accent} />}
               </Pressable>
               {isOpen && (
                 <View className="border-t border-border px-4 pb-4 pt-3">
-                  <Text className="mb-3 text-sm leading-5">{e.description || 'Pas de description.'}</Text>
-                  <Button disabled={on} onPress={() => choose(e.id)}><Text>{on ? 'Déjà choisi' : `Choisir ${e.name}`}</Text></Button>
+                  <Text className="mb-3 text-sm leading-5">{e.description || t('Pas de description.')}</Text>
+                  <Button disabled={on} onPress={() => choose(e.id)}><Text>{on ? t('Déjà choisi') : t('Choisir {name}', { name: nameOf(e) })}</Text></Button>
                 </View>
               )}
             </View>

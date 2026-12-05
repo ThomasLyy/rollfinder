@@ -8,13 +8,15 @@ import { Text } from './ui/text';
 import { Trait } from './ui/badge';
 import { NaturalBurst } from './NaturalBurst';
 import { Dice3D } from './Dice3D';
+import { useT } from '../lib/i18n';
 
 export function RollResultDisplay({ result }: { result: RollEntry | null }) {
     const anim = useRollAnimation(result);
+    const t = useT();
     if (!result) {
         return (
             <View className="min-h-[104px] items-center justify-center">
-                <Text className="font-serif text-lg text-muted-foreground">Choisis tes dés, puis lance.</Text>
+                <Text className="font-serif text-lg text-muted-foreground">{t('Choisis tes dés, puis lance.')}</Text>
             </View>
         );
     }
@@ -37,7 +39,7 @@ export function RollResultDisplay({ result }: { result: RollEntry | null }) {
                     </Text>
                 </NaturalBurst>
             </Animated.View>
-            {nat && <Trait label={nat === 'crit' ? '20 naturel' : '1 naturel'} />}
+            {nat && <Trait label={t(nat === 'crit' ? '20 naturel' : '1 naturel')} />}
             <Text className="mt-1 text-muted-foreground">{describeEntry(result)}</Text>
         </View>
     );

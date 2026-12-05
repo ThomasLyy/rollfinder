@@ -11,14 +11,16 @@ import { useCharacters } from '../../../hooks/useCharacters';
 import { useOrigins } from '../../../hooks/useSheet';
 import { Build, skillList } from '../../../types/character';
 import { canIncrease, freePicks, freeSkillCount, grantedSkills, rankToMastery, skillRanks } from '../../../utils/build';
+import { t, useT } from '../../../lib/i18n';
 
-const label = (k: string) => skillList.find(s => s.key === k)?.label ?? k;
+const label = (k: string) => t(skillList.find(s => s.key === k)?.label ?? k);
 
 export default function SkillsScreen() {
   const insets = useSafeAreaInsets();
   const { slot } = useLocalSearchParams<{ slot: string }>();
   const { active: char, update } = useCharacters();
   const o = useOrigins();
+  useT();
   const setSkills = (key: string, picks: (string | null)[]) =>
     update(c => ({ ...c, build: { ...c.build, skills: { ...c.build.skills, [key]: picks } } }));
 
@@ -54,18 +56,18 @@ function Initial({ build, o, setSkills }: Props) {
 
   return (
     <>
-      <ModalHeader kicker="Niveau 1" title="Compétences formées" />
+      <ModalHeader kicker={t('Niveau {n}', { n: 1 })} title={t("Compétences formées")} />
       <Card>
-        <CardHeader title="Accordées" />
+        <CardHeader title={t("Accordées")} />
         <Text className="text-sm">
-          {[...fromOrigins.map(label), ...(o.background?.lores ?? [])].join(', ') || 'Aucune'}
+          {[...fromOrigins.map(label), ...(o.background?.lores ?? [])].join(', ') || t('Aucune')}
         </Text>
-        <Text className="mt-1 text-xs text-muted-foreground">Par l'historique et la classe.</Text>
+        <Text className="mt-1 text-xs text-muted-foreground">{t("Par l'historique et la classe.")}</Text>
       </Card>
 
       {choiceSets.map((opts, i) => (
         <Card key={i}>
-          <CardHeader title="Au choix de la classe" />
+          <CardHeader title={t("Au choix de la classe")} />
           <View className="flex-row flex-wrap gap-2">
             {opts.map(k => (
               <Chip key={k} label={label(k)} selected={build.skills.choice?.[i] === k} onPress={() => setChoice(i, k)} />
@@ -75,13 +77,13 @@ function Initial({ build, o, setSkills }: Props) {
       ))}
 
       <Card>
-        <CardHeader title="Au choix" right={<Text className="font-serif-bold text-lg text-primary">{free.length} / {count}</Text>} />
+        <CardHeader title={t("Au choix")} right={<Text className="font-serif-bold text-lg text-primary">{free.length} / {count}</Text>} />
         <Text className="mb-3 text-xs text-muted-foreground">
-          {o.cls?.additionalSkills ?? 0} de la classe + ton modificateur d'Intelligence.
+          {t("{n} de la classe + ton modificateur d'Intelligence.", { n: o.cls?.additionalSkills ?? 0 })}
         </Text>
         <View className="flex-row flex-wrap gap-2">
           {skillList.filter(s => !granted.includes(s.key)).map(s => (
-            <Chip key={s.key} label={s.label} selected={free.includes(s.key)}
+            <Chip key={s.key} label={t(s.label)} selected={free.includes(s.key)}
               disabled={!free.includes(s.key) && free.length >= count} onPress={() => toggleFree(s.key)} />
           ))}
         </View>
@@ -96,15 +98,15 @@ function IntTraining({ build, o, level, setSkills }: Props & { level: number }) 
   const current = build.skills[key]?.[0];
   return (
     <>
-      <ModalHeader kicker={`Niveau ${level}`} title="Compétence (Intelligence +1)">
+      <ModalHeader kicker={t('Niveau {n}', { n: level })} title={t("Compétence (Intelligence +1)")}>
         <Text className="mt-2 text-sm text-muted-foreground">
-          Ton modificateur d'Intelligence augmente : tu deviens qualifié dans une compétence de plus.
+          {t("Ton modificateur d'Intelligence augmente : tu deviens qualifié dans une compétence de plus.")}
         </Text>
       </ModalHeader>
       <Card>
         <View className="flex-row flex-wrap gap-2">
           {skillList.filter(s => !ranks[s.key] || current === s.key).map(s => (
-            <Chip key={s.key} label={s.label} selected={current === s.key}
+            <Chip key={s.key} label={t(s.label)} selected={current === s.key}
               onPress={() => setSkills(key, current === s.key ? [] : [s.key])} />
           ))}
         </View>
@@ -119,9 +121,9 @@ function Increase({ build, o, level, setSkills }: Props & { level: number }) {
   const current = build.skills[String(level)]?.[0];
   return (
     <>
-      <ModalHeader kicker={`Niveau ${level}`} title="Amélioration de compétence">
+      <ModalHeader kicker={t('Niveau {n}', { n: level })} title={t("Amélioration de compétence")}>
         <Text className="mt-2 text-sm text-muted-foreground">
-          Augmente une compétence d'un rang : expert dès le niveau 3, maître dès le 7, légendaire dès le 15.
+          {t("Augmente une compétence d'un rang : expert dès le niveau 3, maître dès le 7, légendaire dès le 15.")}
         </Text>
       </ModalHeader>
       <Card>
@@ -130,8 +132,8 @@ function Increase({ build, o, level, setSkills }: Props & { level: number }) {
             const r = ranks[s.key] ?? 0;
             const ok = canIncrease(r, level);
             return (
-              <Chip key={s.key} label={`${s.label} → ${rankToMastery(r + 1)[0].toUpperCase()}`}
-                accessibilityLabel={`${s.label}, ${rankToMastery(r)} vers ${rankToMastery(r + 1)}`}
+              <Chip key={s.key} label={`${t(s.label)} → ${t(rankToMastery(r + 1)).charAt(0).toUpperCase()}`}
+                accessibilityLabel={t('{skill}, {from} vers {to}', { skill: t(s.label), from: t(rankToMastery(r)), to: t(rankToMastery(r + 1)) })}
                 selected={current === s.key} disabled={!ok}
                 onPress={() => setSkills(String(level), current === s.key ? [] : [s.key])} />
             );

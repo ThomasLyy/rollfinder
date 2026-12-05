@@ -5,6 +5,7 @@ import { describeEntry, naturalResult } from '../utils/rules';
 import { cn } from '../lib/utils';
 import { Card, CardHeader } from './ui/card';
 import { Text } from './ui/text';
+import { useT } from '../lib/i18n';
 
 const formatTime = (ts: number) =>
     new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -15,18 +16,19 @@ interface Props {
 }
 
 export function RollHistorySection({ history, onClear }: Props) {
+    const t = useT();
     return (
         <Card>
             <CardHeader
-                title="Historique"
+                title={t('Historique')}
                 right={history.length > 0 && (
-                    <Pressable onPress={onClear} hitSlop={10} accessibilityRole="button" accessibilityLabel="Vider l'historique">
-                        <Text className="text-sm font-semibold text-primary">Vider</Text>
+                    <Pressable onPress={onClear} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Vider l'historique")}>
+                        <Text className="text-sm font-semibold text-primary">{t('Vider')}</Text>
                     </Pressable>
                 )}
             />
             {history.length === 0 ? (
-                <Text className="py-2 text-sm text-muted-foreground">Aucun lancer pour l'instant.</Text>
+                <Text className="py-2 text-sm text-muted-foreground">{t("Aucun lancer pour l'instant.")}</Text>
             ) : (
                 history.map((entry, i) => {
                     const nat = naturalResult(entry.rolls, entry.kind);

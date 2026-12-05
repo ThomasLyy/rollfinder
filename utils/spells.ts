@@ -1,5 +1,6 @@
 // Spellcasting rules: slots, cantrip and focus heightening, spell damage by rank.
 import type { Spell } from '../scripts/pf2-transform';
+import { t } from '../lib/i18n';
 
 export const TRADITIONS = [
     { value: 'arcane', label: 'Arcanique' }, { value: 'divine', label: 'Divine' },
@@ -20,9 +21,15 @@ const SAVE_FR: Record<string, string> = { fortitude: 'Vigueur', reflex: 'Réflex
 const ACTIONS_FR: Record<string, string> = {
     '1': '1 action', '2': '2 actions', '3': '3 actions', reaction: 'réaction', free: 'action gratuite', '1 to 3': '1 à 3 actions', '1 or 2': '1 ou 2 actions',
 };
-export const actionText = (a: string) => ACTIONS_FR[a] ?? a;
-export const defenseText = (d: string) =>
-    d === 'attack' ? "jet d'attaque" : d.replace('basique ', 'basique de ').replace(/fortitude|reflex|will/, m => SAVE_FR[m]);
+export const actionText = (a: string) => t(ACTIONS_FR[a] ?? a);
+// 'attack', 'reflex' or 'basique reflex' (a basic save).
+export const defenseText = (d: string) => {
+    if (d === 'attack') return t("jet d'attaque");
+    const save = /fortitude|reflex|will/.exec(d)?.[0];
+    if (!save) return d;
+    const name = t(SAVE_FR[save]);
+    return d.startsWith('basique') ? t('basique de {save}', { save: name }) : name;
+};
 
 // Highest spell rank at a level; cantrips and focus spells are cast at this rank.
 export const topRank = (level: number) => Math.min(10, Math.ceil(level / 2));

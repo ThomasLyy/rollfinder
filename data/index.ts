@@ -10,6 +10,7 @@ import effectsJson from './generated/feat-effects.json';
 import traitsJson from './generated/traits.json';
 import equipmentJson from './generated/equipment.json';
 import type { ArmorItem, ShieldItem, WeaponItem } from '../scripts/pf2-transform';
+import { getLang } from '../lib/i18n';
 
 export type { ArmorItem, ShieldItem, WeaponItem };
 export const equipment = equipmentJson as unknown as { weapons: WeaponItem[]; armors: ArmorItem[]; shields: ShieldItem[] };
@@ -57,7 +58,13 @@ export const featFrName = (en: string) => {
 };
 
 const traits = traitsJson as Record<string, string>;
-export const traitLabel = (slug: string) => traits[slug] ?? slug;
+// English: the slug itself, as Foundry shows it ("two-hand" → "Two-Hand").
+export const traitLabel = (slug: string) =>
+    getLang() === 'en' ? slug.replace(/(^|-)([a-z])/g, (_, s, c) => s + c.toUpperCase()) : traits[slug] ?? slug;
+
+// Prices are stored in French coins ("15 po").
+const COIN_EN: Record<string, string> = { po: 'gp', pa: 'sp', pc: 'cp', pp: 'pp' };
+export const priceText = (p: string) => (getLang() === 'en' ? p.replace(/\b(po|pa|pc|pp)\b/g, c => COIN_EN[c]) : p);
 
 export type OriginKind = 'ancestry' | 'heritage' | 'background' | 'class';
 export const originTitles: Record<OriginKind, string> = {
