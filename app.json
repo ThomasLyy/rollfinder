@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.thomaslyy.rollfinder",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/adaptive-icon-mono.png",
