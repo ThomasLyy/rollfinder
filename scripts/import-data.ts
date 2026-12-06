@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import {
-    FEAT_CATEGORIES, isMundane, isRemaster, parseFr, toAncestry, toArmor, toBackground, toClass, toClassFeature, toFeat, toHeritage, toShield, toSpell, toWeapon,
+    FEAT_CATEGORIES, INVENTORY_TYPES, toItem, isMundane, isRemaster, parseFr, toAncestry, toArmor, toBackground, toClass, toClassFeature, toFeat, toHeritage, toShield, toSpell, toWeapon,
     traitKey, type ClassFeatureInfo, type Fr,
 } from './pf2-transform.ts';
 
@@ -80,7 +80,9 @@ const out = {
     feats,
 };
 
-const gear = readPack('equipment').filter(d => isMundane(d.doc, d.slug));
+const equipmentPack = readPack('equipment');
+const gear = equipmentPack.filter(d => isMundane(d.doc, d.slug));
+const items = byName(equipmentPack.filter(d => INVENTORY_TYPES.includes(d.doc.type)).map(d => toItem(d.doc, d.fr)));
 const equipment = {
     weapons: byName(gear.filter(d => d.doc.type === 'weapon' && ['simple', 'martial', 'advanced', 'unarmed'].includes(d.doc.system.category))
         .map(d => toWeapon(d.doc, d.fr)).filter(w => w.damageType)),
@@ -94,6 +96,8 @@ mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, 'spells.json'), JSON.stringify(spells));
 console.log(`spells: ${spells.length} entries`);
 writeFileSync(join(OUT, 'equipment.json'), JSON.stringify(equipment));
+writeFileSync(join(OUT, 'items.json'), JSON.stringify(items));
+console.log(`items: ${items.length} entries`);
 console.log(`equipment: ${equipment.weapons.length} weapons, ${equipment.armors.length} armors, ${equipment.shields.length} shields`);
 for (const [name, list] of Object.entries(out)) {
     writeFileSync(join(OUT, `${name}.json`), JSON.stringify(list));
@@ -102,7 +106,7 @@ for (const [name, list] of Object.entries(out)) {
 // Small files the sheet needs at startup, so the full feat list can load lazily.
 writeFileSync(join(OUT, 'feat-effects.json'), JSON.stringify(Object.fromEntries(out.feats.filter(f => f.effects.length).map(f => [f.id, f.effects]))));
 const traitSlugs = new Set([
-    ...[...out.feats, ...equipment.weapons, ...equipment.armors, ...equipment.shields, ...spells].flatMap(f => f.traits),
+    ...[...out.feats, ...equipment.weapons, ...equipment.armors, ...equipment.shields, ...spells, ...items].flatMap(f => f.traits),
     ...spells.flatMap(s => [...s.traditions, ...s.damage.map(d => d.type)]),
 ]);
 writeFileSync(join(OUT, 'traits.json'), JSON.stringify(Object.fromEntries([...traitSlugs].flatMap(t => frUi[traitKey(t)] ? [[t, frUi[traitKey(t)]]] : []))));

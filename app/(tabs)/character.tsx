@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { Plus, Users, X } from 'lucide-react-native';
+import { Backpack, ChevronRight, Plus, Users, X } from 'lucide-react-native';
+import { bulkText, totalBulk } from '../../utils/inventory';
 import { StatsSection } from '../../components/StatsSection';
 import { CheckHeader, CheckRow } from '../../components/CheckRow';
 import { RollHistorySection } from '../../components/RollHistorySection';
@@ -77,7 +78,7 @@ export default function CharacterScreen() {
           className="mb-3 rounded-lg border border-dashed border-accent bg-card px-4 py-3 active:bg-secondary">
           <Text className="font-semibold">{t('Construire ce personnage')}</Text>
           <Text className="text-xs text-muted-foreground">
-            {t("Choisis ascendance, historique et classe dans l'onglet Construction : la feuille se remplira seule.")}
+            {t("Choisis ascendance, historique et classe dans l'onglet Personnage : la feuille se remplira seule.")}
           </Text>
         </Pressable>
       )}
@@ -214,6 +215,24 @@ export default function CharacterScreen() {
             <Plus size={18} color={colors.ink} />
           </Button>
         </View>
+      </Card>
+
+      <Pressable onPress={() => router.push('/inventory')} accessibilityRole="button"
+        className="mb-3 flex-row items-center rounded-lg border border-border bg-card px-4 py-3 active:bg-secondary">
+        <Backpack size={20} color={colors.accent} />
+        <View className="ml-3 flex-1">
+          <Text className="font-serif-bold text-lg">{t('Inventaire')}</Text>
+          <Text className="text-xs text-muted-foreground">
+            {t(char.inventory.length > 1 ? '{n} objets · encombrement {b}' : '{n} objet · encombrement {b}', { n: char.inventory.length, b: bulkText(totalBulk(char.inventory)) })}
+          </Text>
+        </View>
+        <ChevronRight size={18} color={colors.faint} />
+      </Pressable>
+
+      <Card>
+        <CardHeader title={t('Notes')} />
+        <Input value={char.notes} onChangeText={s => update(c => ({ ...c, notes: s }))} multiline textAlignVertical="top"
+          placeholder={t('PNJ, quêtes, butin, rappels…')} className="min-h-28 py-2" accessibilityLabel={t('Notes du personnage')} />
       </Card>
 
       <RollHistorySection history={char.history} onClear={() => update(c => ({ ...c, history: [] }))} />

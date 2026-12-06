@@ -127,7 +127,7 @@ export const en: Record<string, string> = {
     'Choisir quand même': 'Choose anyway',
     'Choisir {name}': 'Choose {name}',
     'Choisir…': 'Choose…',
-    "Choisis ascendance, historique et classe dans l'onglet Construction : la feuille se remplira seule.": 'Pick an ancestry, background and class in the Build tab: the sheet fills itself in.',
+    "Choisis ascendance, historique et classe dans l'onglet Personnage : la feuille se remplira seule.": 'Pick an ancestry, background and class in the Character tab: the sheet fills itself in.',
     'Choisis ce que ce don améliore.': 'Choose what this feat improves.',
     "Choisis d'abord l'ascendance": 'Choose the ancestry first',
     "Choisis d'abord l'historique": 'Choose the background first',
@@ -368,8 +368,8 @@ export const en: Record<string, string> = {
     'Donne-lui un nom et un niveau, juste en dessous.': 'Give them a name and a level, just below.',
     'Choisis ascendance, héritage, historique et classe dans « Origines ».': 'Pick ancestry, heritage, background and class under "Origins".',
     'Fais les choix de chaque niveau (primes, compétences, dons) qui apparaissent ensuite.': 'Make the choices of each level (boosts, skills, feats) that then appear.',
-    "La feuille (caractéristiques, PV, compétences, sorts) se remplit seule. Un autre personnage : bouton « Changer » de l'onglet Personnage.":
-        'The sheet (abilities, HP, skills, spells) fills itself in. Another character: the "Switch" button on the Character tab.',
+    "La feuille (caractéristiques, PV, compétences, sorts) se remplit seule. Un autre personnage : bouton « Changer » de l'onglet Statistiques.":
+        'The sheet (abilities, HP, skills, spells) fills itself in. Another character: the "Switch" button on the Stats tab.',
     'Nom du personnage': 'Character name',
     'Monter de niveau ajoute les choix du nouveau niveau en bas.': 'Levelling up adds the new level\'s choices at the bottom.',
 
@@ -377,4 +377,19 @@ export const en: Record<string, string> = {
     Couleurs: 'Colours', Parchemin: 'Parchment', Neutre: 'Neutral',
     'Couleur des dés': 'Dice colour',
     Cramoisi: 'Crimson', Saphir: 'Sapphire', 'Émeraude': 'Emerald', 'Améthyste': 'Amethyst', Onyx: 'Onyx', Ivoire: 'Ivory',
+
+    // ---- Tabs, notes, inventory ----
+    Statistiques: 'Stats', 'Identité': 'Identity', Toutes: 'All',
+    Notes: 'Notes', 'PNJ, quêtes, butin, rappels…': 'NPCs, quests, loot, reminders…', 'Notes du personnage': 'Character notes',
+    Inventaire: 'Inventory', '{n} objet · encombrement {b}': '{n} item · Bulk {b}', '{n} objets · encombrement {b}': '{n} items · Bulk {b}',
+    Aucun: 'None', 'Équipement porté': 'Worn and wielded', 'Ils comptent dans la CA et les attaques (onglet Combat).': 'They count for AC and attacks (Combat tab).',
+    Sac: 'Pack', 'Encombrement {n} / {max}': 'Bulk {n} / {max}', 'Encombrement {n}': 'Bulk {n}',
+    'Trop lourd : au-delà de {max}, impossible de tout porter.': 'Too heavy: past {max} you can\'t carry it all.',
+    'Surchargé : maladroit 1 et −3 m de vitesse.': 'Encumbered: clumsy 1 and −10 ft Speed.',
+    'Rien pour le moment.': 'Nothing yet.', 'Quantité de {name}': 'Quantity of {name}',
+    'Ajouter un objet du jeu': 'Add a game item', 'Autre objet (nom libre)': 'Other item (any name)',
+    "Nom d'un objet libre": 'Name of a custom item', 'Ajouter cet objet': 'Add this item',
+    'Ajouter un objet': 'Add an item', 'Rechercher un objet': 'Search items', 'Aucun objet.': 'No items.', 'Chargement des objets…': 'Loading items…',
+    Tous: 'All', Consommables: 'Consumables', Munitions: 'Ammunition', Contenants: 'Containers', 'Trésors': 'Treasure',
+    'Pas encore traduit en français : texte anglais.': 'Not yet translated into French: English text.',
 };

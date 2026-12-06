@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { ActionCost } from '../components/ActionCost';
 import { SpellIcon } from '../components/SpellIcon';
+import { Description } from '../components/Description';
 import { Chip } from '../components/ui/chip';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +16,7 @@ import { Text } from '../components/ui/text';
 import { rarityLabel, Spell, traitLabel, useSpells } from '../data';
 import { useCharacters } from '../hooks/useCharacters';
 import { useSheet } from '../hooks/useSheet';
-import { defenseText, topRank } from '../utils/spells';
+import { defenseText, topRank, TRADITIONS } from '../utils/spells';
 import { cn, fold } from '../lib/utils';
 import { getLang, nameOf, useT } from '../lib/i18n';
 
@@ -38,7 +39,7 @@ export default function SpellPickScreen() {
   const [rank, setRank] = useState(1);
   const [rare, setRare] = useState(false); // uncommon and rare spells need the GM's say-so: hidden unless asked for
   const [trait, setTrait] = useState<string | null>(null);
-  const tradition = char.spellcasting.tradition;
+  const [tradition, setTradition] = useState(char.spellcasting.tradition); // '' = all traditions
   const top = topRank(char.niveau);
 
   // Spells the character can take, before the trait filter; the traits to filter by come from them.
@@ -68,6 +69,14 @@ export default function SpellPickScreen() {
       <View className="w-full max-w-[520px] self-center px-3 pt-3">
         <ModalHeader kicker={tradition ? traitLabel(tradition) : t('Toutes traditions')} title={t('Ajouter un sort')} />
         <Segmented className="mb-2" options={[...kinds]} value={kind} onChange={setKind} label={t('Type de sort')} />
+        {kind !== 'focus' && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-2 flex-grow-0" contentContainerClassName="gap-2"
+            accessibilityRole="radiogroup" accessibilityLabel={t('Tradition')}>
+            {[{ value: '', label: 'Toutes' }, ...TRADITIONS].map(x => (
+              <Chip key={x.value} label={t(x.label)} selected={tradition === x.value} onPress={() => setTradition(x.value)} />
+            ))}
+          </ScrollView>
+        )}
         <Input value={query} onChangeText={setQuery} placeholder={t('Rechercher parmi {n} sorts', { n: list.length })} className="mb-2"
           autoCorrect={false} accessibilityLabel={t('Rechercher un sort')} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" className="mb-3 flex-grow-0"
@@ -105,7 +114,7 @@ export default function SpellPickScreen() {
               {isOpen && (
                 <View className="border-t border-border px-4 pb-4 pt-3">
                   <View className="mb-2 flex-row flex-wrap gap-1">{s.traits.map(x => <Trait key={x} label={traitLabel(x)} />)}</View>
-                  <Text className="mb-3 text-sm leading-5">{s.description || t('Pas de description.')}</Text>
+                  <Description item={s} className="mb-3" />
                   {!s.cantrip && !s.focus && (
                     <View className="mb-3 flex-row items-center justify-between">
                       <Text className="font-semibold">{t("Rang d'emplacement")}</Text>

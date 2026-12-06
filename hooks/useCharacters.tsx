@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState } from 'react';
-import { Character, newCharacter, newWeapon, statList } from '../types/character';
+import { Character, newCharacter, newId, newWeapon, statList } from '../types/character';
 import { DetailedRoll, RollEntry } from '../types/dice';
 import { makeRollEntry } from '../utils/rules';
 import { usePersistentState } from './usePersistentState';
@@ -22,6 +22,12 @@ export function normalizeRoster(saved: any): Roster {
             build: { boosts: {}, skills: {}, feats: {}, choices: {}, ...c.build },
             play: { ...newCharacter().play, ...c.play },
             spellcasting: { ...newCharacter().spellcasting, ...c.spellcasting },
+            notes: typeof c.notes === 'string' ? c.notes : '', // a text input given anything else would crash
+            inventory: (Array.isArray(c.inventory) ? c.inventory : []).filter((i: any) => i && typeof i.name === 'string').map((i: any) => ({
+                ...i, id: String(i.id ?? newId()),
+                qty: Number.isFinite(i.qty) ? Math.max(1, Math.round(i.qty)) : 1,
+                bulk: Number.isFinite(i.bulk) ? Math.max(0, i.bulk) : 0,
+            })),
         }))
         : [];
     if (!list.length) return initialRoster();

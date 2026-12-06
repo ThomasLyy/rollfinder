@@ -112,7 +112,7 @@ export default function BuildScreen() {
   };
 
   return (
-    <Screen kicker={char.name.trim() || t('Sans nom')} title={t('Construction')}>
+    <Screen kicker={char.name.trim() || t('Sans nom')} title={t('Personnage')}>
       {!o.cls && (
         <Card>
           <CardHeader title={t('Créer un personnage')} />
@@ -127,12 +127,12 @@ export default function BuildScreen() {
             </View>
           ))}
           <Text className="mt-1 text-xs text-muted-foreground">
-            {t('La feuille (caractéristiques, PV, compétences, sorts) se remplit seule. Un autre personnage : bouton « Changer » de l\'onglet Personnage.')}
+            {t('La feuille (caractéristiques, PV, compétences, sorts) se remplit seule. Un autre personnage : bouton « Changer » de l\'onglet Statistiques.')}
           </Text>
         </Card>
       )}
       <Card>
-        <CardHeader title={t('Personnage')} />
+        <CardHeader title={t('Identité')} />
         <Text className="mb-1.5 text-xs font-bold uppercase tracking-widest text-muted-foreground">{t('Nom')}</Text>
         <Input value={char.name} onChangeText={s => update(c => ({ ...c, name: s }))} maxLength={40} placeholder={t('Nom du personnage')}
           accessibilityLabel={t('Nom du personnage')} />

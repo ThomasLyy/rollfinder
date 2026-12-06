@@ -12,7 +12,8 @@ export const skillKey: Record<string, string> = {
     society: 'societe', stealth: 'discretion', survival: 'survie', thievery: 'vol',
 };
 
-export type Fr = { name: string; description: string; arrays?: Record<string, string[]> };
+// fields: the translated header lines ("RangeFR: 9 mètres" → { Range: '9 mètres' }).
+export type Fr = { name: string; description: string; arrays?: Record<string, string[]>; fields?: Record<string, string> };
 
 // Pathfinder-fr entry: "Nom: …" header, French HTML between "-- Desc (fr) --" and "-- End desc ---",
 // then an optional "Arrays" block of "key: value" lines (e.g. loreEN / loreFR pairs).
@@ -23,7 +24,8 @@ export function parseFr(htm: string): Fr {
     const block = /^-+ Arrays -+\n([\s\S]*?)^-{10,}/m.exec(text)?.[1] ?? '';
     const arrays: Record<string, string[]> = {};
     for (const [, k, v] of block.matchAll(/^(\w+): (.*)$/gm)) (arrays[k] ??= []).push(v.trim());
-    return { name, description: desc.trim(), ...(Object.keys(arrays).length && { arrays }) };
+    const fields = Object.fromEntries([...text.matchAll(/^(\w+)FR: (.+)$/gm)].map(([, k, v]) => [k, v.trim()]));
+    return { name, description: desc.trim(), ...(Object.keys(arrays).length && { arrays }), ...(Object.keys(fields).length && { fields }) };
 }
 
 // Foundry i18n key for a trait slug: "half-elf" -> "TraitHalfElf".
@@ -33,8 +35,16 @@ const entities: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>'
 
 // Foundry HTML with enrichers -> readable plain text with paragraph breaks.
 // shortcut: enrichers without a {label} keep only their first argument; render them properly if text quality matters.
+// Foundry's action glyph letters → the action costs components/ActionCost draws ("1", "reaction", "1 to 3"…).
+const GLYPHS: Record<string, string> = { '1': '1', a: '1', '2': '2', d: '2', '3': '3', t: '3', r: 'reaction', f: 'free', '1-3': '1 to 3' };
+
+// Action glyphs become ⟨cost⟩ markers (components/Description draws them as icons); unknown ones are dropped.
 export function htmlToText(html: string): string {
     return html
+        .replace(/<span[^>]*\baction-glyph\b[^>]*>([^<]*)<\/span>/gi, (_, g: string) => {
+            const cost = GLYPHS[g.toLowerCase().replace(/\s|–/g, m => (m === '–' ? '-' : ''))];
+            return cost ? `⟨${cost}⟩` : '';
+        })
         .replace(/<p>\s*(<em>)?\s*@UUID\[Compendium\.pf2e\.journals[^\]]*\](\{[^}]*\})?\s*(<\/em>)?\s*<\/p>/g, '') // lone link to a Foundry journal page
         .replace(/\[\[\/\w+ ([^\]]*)\]\](?:\{([^}]*)\})?/g, (_, roll, label) => label ?? roll.split(/\s#/)[0])
         .replace(/@\w+\[([^\]]*)\](?:\{([^}]*)\})?/g, (_, arg: string, label) =>
@@ -52,6 +62,9 @@ export function htmlToText(html: string): string {
 const boostList = (boosts: Record<string, { value: string[] }> | undefined): StatKey[][] =>
     Object.values(boosts ?? {}).map(b => b.value.map(v => statKey[v])).filter(b => b.length > 0);
 
+// Pathfinder-fr has not translated it yet: the description is the English one.
+const enOnly = (fr: Fr | undefined): { enOnly?: true } => (fr?.description ? {} : { enOnly: true });
+
 const common = (doc: any, fr: Fr | undefined) => ({
     id: doc._id as string,
     name: fr?.name || doc.name,
@@ -59,6 +72,7 @@ const common = (doc: any, fr: Fr | undefined) => ({
     rarity: doc.system.traits?.rarity ?? 'common',
     source: doc.system.publication?.title ?? '',
     description: htmlToText(fr?.description || doc.system.description?.value || ''),
+    ...enOnly(fr),
 });
 
 export const isRemaster = (doc: any) => doc.system?.publication?.remaster === true;
@@ -168,6 +182,17 @@ const item = (doc: any, fr?: Fr) => {
         traits: (s.traits?.value ?? []) as string[],
     };
 };
+// Any other item, for the inventory: gear, consumables, treasure, containers, ammunition.
+export const INVENTORY_TYPES = ['equipment', 'consumable', 'treasure', 'backpack', 'ammo'];
+export function toItem(doc: any, fr?: Fr) {
+    return {
+        ...item(doc, fr), type: doc.type as string,
+        description: htmlToText(fr?.description || doc.system.description?.value || ''),
+        ...enOnly(fr),
+    };
+}
+export type GameItem = ReturnType<typeof toItem>;
+
 // Only base gear is listed: not specific magic items (they name a base item other than themselves, or are
 // high level), not bombs.
 export const isMundane = (doc: any, slug: string) => {
@@ -213,6 +238,10 @@ export type ShieldItem = ReturnType<typeof toShield>;
 
 const feetToM = (s: string) => s.replace(/(\d+)(?:-|\s)(?:foot|feet)/gi, (_, n) => `${(Number(n) * 0.3).toLocaleString('fr-FR')} m`);
 
+const AREA_FR: Record<string, string> = {
+    burst: 'explosion', emanation: 'émanation', cone: 'cône', line: 'ligne', cube: 'cube', square: 'carré', cylinder: 'cylindre', wall: 'mur',
+};
+
 export function toSpell(doc: any, fr?: Fr) {
     const s = doc.system;
     const traits: string[] = s.traits?.value ?? [];
@@ -229,11 +258,12 @@ export function toSpell(doc: any, fr?: Fr) {
         traditions: (s.traits?.traditions ?? []) as string[],
         traits,
         actions: String(s.time?.value ?? ''),
-        range: feetToM(String(s.range?.value ?? '')),
-        area: s.area ? `${s.area.type} ${(s.area.value * 0.3).toLocaleString('fr-FR')} m` : '',
-        targets: String(s.target?.value ?? ''),
+        // Pathfinder-fr's translations of the header fields, else the English ones (feet in metres).
+        range: fr?.fields?.Range || feetToM(String(s.range?.value ?? '')),
+        area: s.area ? `${AREA_FR[s.area.type] ?? s.area.type} ${(s.area.value * 0.3).toLocaleString('fr-FR')} m` : '',
+        targets: fr?.fields?.Target || String(s.target?.value ?? ''),
         defense: s.defense?.save ? `${s.defense.save.basic ? 'basique ' : ''}${s.defense.save.statistic}` : traits.includes('attack') ? 'attack' : '',
-        duration: `${s.duration?.sustained ? 'maintenu ' : ''}${s.duration?.value ?? ''}`.trim(),
+        duration: fr?.fields?.Duration || `${s.duration?.sustained ? 'maintenu ' : ''}${s.duration?.value ?? ''}`.trim(),
         damage: Object.values(s.damage ?? {}).map((d: any) => ({ formula: String(d.formula), type: String(d.type ?? ''), applyMod: !!d.applyMod })),
         // Interval: add `damage` every `interval` ranks. Fixed: damage formulas replaced from a rank on.
         heighten: h?.type === 'interval' ? { interval: h.interval as number, damage: formulas(h.damage) }

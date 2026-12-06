@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check } from 'lucide-react-native';
 import { ModalHeader } from '../../../components/ModalHeader';
+import { Description } from '../../../components/Description';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { Trait } from '../../../components/ui/badge';
@@ -117,7 +118,7 @@ function FeatRow({ feat: f, checks, open, selected, onToggle, onChoose, onRemove
               {c.status === 'met' ? '✓' : c.status === 'unmet' ? '✗' : '?'} {c.text}
             </Text>
           ))}
-          <Text className="my-3 text-sm leading-5">{f.description || t('Pas de description.')}</Text>
+          <Description item={f} className="my-3" />
           {selected
             ? <Button variant="outline" onPress={onRemove}><Text>{t("Retirer ce don")}</Text></Button>
             : <Button variant={status === 'unmet' ? 'outline' : 'default'} onPress={onChoose}>
