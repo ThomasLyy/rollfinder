@@ -1,5 +1,13 @@
 import { expect, test } from '@jest/globals';
-import { featEffects, htmlToText, parseFr, parseRankValue, toAncestry, toBackground, toWeapon } from './pf2-transform';
+import { featEffects, htmlToText, parseFr, parseRankValue, toAncestry, toBackground, toSpell, toWeapon } from './pf2-transform';
+
+test('spell heightening names damage parts by position, even when the data uses ids', () => {
+    const s = toSpell({ _id: 'x', name: 'Disorienting Flash', system: {
+        level: { value: 1 }, traits: { value: [] }, damage: { SOCu7FSBr6u7ONAC: { formula: '1d10', type: 'sonic' } },
+        heightening: { type: 'interval', interval: 1, damage: { SOCu7FSBr6u7ONAC: '1d10' } },
+    } });
+    expect(s.heighten).toEqual({ interval: 1, damage: { 0: '1d10' } });
+});
 
 test('parseRankValue reads numbers and nested level ternaries', () => {
     expect(parseRankValue(2)).toEqual([[0, 2]]);

@@ -217,8 +217,11 @@ export function toSpell(doc: any, fr?: Fr) {
     const s = doc.system;
     const traits: string[] = s.traits?.value ?? [];
     const h = s.heightening;
+    // Heightening names a damage part by its key in `s.damage` (an index or an id); `damage` below is a list, so use the position.
+    const parts = Object.keys(s.damage ?? {});
     const formulas = (dmg: any): Record<string, string> =>
-        Object.fromEntries(Object.entries(dmg ?? {}).map(([k, v]: [string, any]) => [k, typeof v === 'string' ? v : String(v?.formula ?? '')]));
+        Object.fromEntries(Object.entries(dmg ?? {}).map(([k, v]: [string, any]) =>
+            [parts.includes(k) ? String(parts.indexOf(k)) : k, typeof v === 'string' ? v : String(v?.formula ?? '')]));
     return {
         ...common(doc, fr),
         rank: (s.level?.value ?? 1) as number,
