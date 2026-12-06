@@ -362,4 +362,14 @@ export const en: Record<string, string> = {
     'rang {n}': 'rank {n}',
     "Nombre d'actions": 'Number of actions',
     'Peu courants et rares': 'Uncommon and rare',
+
+    // ---- Build ----
+    'Créer un personnage': 'Create a character',
+    'Donne-lui un nom et un niveau, juste en dessous.': 'Give them a name and a level, just below.',
+    'Choisis ascendance, héritage, historique et classe dans « Origines ».': 'Pick ancestry, heritage, background and class under "Origins".',
+    'Fais les choix de chaque niveau (primes, compétences, dons) qui apparaissent ensuite.': 'Make the choices of each level (boosts, skills, feats) that then appear.',
+    "La feuille (caractéristiques, PV, compétences, sorts) se remplit seule. Un autre personnage : bouton « Changer » de l'onglet Personnage.":
+        'The sheet (abilities, HP, skills, spells) fills itself in. Another character: the "Switch" button on the Character tab.',
+    'Nom du personnage': 'Character name',
+    'Monter de niveau ajoute les choix du nouveau niveau en bas.': 'Levelling up adds the new level\'s choices at the bottom.',
 };
