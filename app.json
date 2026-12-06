@@ -41,7 +41,15 @@
           }
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keepclassmembers class expo.modules.gl.GLView { public <init>(android.content.Context, expo.modules.kotlin.AppContext); }"
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
