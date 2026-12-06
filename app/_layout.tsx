@@ -58,6 +58,8 @@ function AppStack() {
         <Stack.Screen name="equipment" options={{ presentation: 'modal' }} />
         <Stack.Screen name="spell-pick" options={{ presentation: 'modal' }} />
         <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="inventory" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="item-pick" options={{ presentation: 'modal' }} />
       </Stack>
       </ScreenEffect>
     </View>

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check } from 'lucide-react-native';
 import { Button } from '../../components/ui/button';
+import { Description } from '../../components/Description';
 import { Input } from '../../components/ui/input';
 import { Trait } from '../../components/ui/badge';
 import { Text } from '../../components/ui/text';
@@ -83,7 +84,7 @@ export default function OriginScreen() {
               </Pressable>
               {isOpen && (
                 <View className="border-t border-border px-4 pb-4 pt-3">
-                  <Text className="mb-3 text-sm leading-5">{e.description || t('Pas de description.')}</Text>
+                  <Description item={e} className="mb-3" />
                   <Button onPress={() => choose(e)}><Text>{on ? t('Déjà choisi') : t('Choisir {name}', { name: nameOf(e) })}</Text></Button>
                 </View>
               )}

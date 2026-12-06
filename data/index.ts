@@ -9,7 +9,7 @@ import classesJson from './generated/classes.json';
 import effectsJson from './generated/feat-effects.json';
 import traitsJson from './generated/traits.json';
 import equipmentJson from './generated/equipment.json';
-import type { ArmorItem, ShieldItem, WeaponItem } from '../scripts/pf2-transform';
+import type { ArmorItem, GameItem, ShieldItem, WeaponItem } from '../scripts/pf2-transform';
 import { getLang } from '../lib/i18n';
 
 export type { ArmorItem, ShieldItem, WeaponItem };
@@ -39,8 +39,11 @@ function lazyList<T>(load: () => Promise<unknown>) {
 
 const featList = lazyList<Feat>(() => import('./generated/feats.json'));
 const spellList = lazyList<Spell>(() => import('./generated/spells.json'));
+const itemList = lazyList<GameItem>(() => import('./generated/items.json'));
 export const useFeats = featList.use;
 export const useSpells = spellList.use;
+export const useItems = itemList.use;
+export type { GameItem };
 
 // Effects by id: feats, plus heritages, class features and class options (they hold their own).
 const classEffects = [...heritages, ...classes.flatMap(c => [...c.features, ...c.choices.flatMap(ch => ch.options)])]

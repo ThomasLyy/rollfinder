@@ -18,6 +18,7 @@ import { checkModifier, conditionPenalty, formatMod, rollDice, rollDie } from '.
 import { actionRange, castRank, CLASS_TRADITION, defenseText, formatDice, spellDamage, topRank, TRADITIONS } from '../../utils/spells';
 import { ActionCost } from '../../components/ActionCost';
 import { SpellIcon } from '../../components/SpellIcon';
+import { Description } from '../../components/Description';
 import { cn } from '../../lib/utils';
 import { useColors } from '../../constants/theme';
 import { nameOf, useT } from '../../lib/i18n';
@@ -184,7 +185,7 @@ function SpellRow({ spell: s, entryRank, level, statMod, attack, roll, left, onC
           {[[t('Portée'), s.range], [t('Zone'), s.area], [t('Cibles'), s.targets], [t('Durée'), s.duration]].filter(([, v]) => v).map(([k, v]) => (
             <Text key={k} className="text-sm"><Text className="font-semibold">{k} : </Text>{v}</Text>
           ))}
-          <Text className="my-2 text-sm leading-5">{s.description}</Text>
+          <Description item={s} className="my-2" />
           {range && (
             <View className="mb-2 flex-row items-center gap-2" accessibilityRole="radiogroup" accessibilityLabel={t("Nombre d'actions")}>
               {range.map(n => (

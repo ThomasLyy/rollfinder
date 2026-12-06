@@ -96,8 +96,13 @@ export type Character = {
     shield: Shield | null;
     play: PlayState;
     spellcasting: Spellcasting;
+    notes: string; // the player's free text
+    inventory: InventoryItem[];
     history: RollEntry[];
 };
+
+// A carried item: from the game data (itemId, both names kept) or typed by the player. bulk: per unit, 0.1 = light.
+export type InventoryItem = { id: string; itemId?: string; name: string; nameEn?: string; qty: number; bulk: number };
 
 // stat and mastery are set by hand until the builder knows the class. slots: per-rank counts set by hand
 // (else the class table); used: slots spent since the last rest.
@@ -155,6 +160,8 @@ export const newCharacter = (name = t("Nouveau personnage")): Character => ({
     shield: null,
     play: { damage: 0, temp: 0, conditions: {}, maxHp: 10 },
     spellcasting: { tradition: '', stat: 'INT', mastery: 'inexpérimenté', spells: [], slots: {}, used: {}, focus: { max: 0, used: 0 } },
+    notes: '',
+    inventory: [],
     history: [],
 });
 

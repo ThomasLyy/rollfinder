@@ -1,6 +1,20 @@
 import { expect, test } from '@jest/globals';
 import { featEffects, htmlToText, parseFr, parseRankValue, toAncestry, toBackground, toSpell, toWeapon } from './pf2-transform';
 
+test('spell header fields come from the French file', () => {
+    const fr = parseFr('Name: Heal\r\nNom: Guérison\r\n\r\n-- Desc (en) --\r\nx\r\n-- Desc (fr) --\r\n<p>Vous soignez.</p>\r\n-- End desc ---\r\n\r\n----- Fields -----\r\nRangeEN: varies\r\nRangeFR: variable\r\nTargetFR: 1 créature consentante\r\n');
+    const s = toSpell({ _id: 'h', name: 'Heal', system: {
+        level: { value: 1 }, traits: { value: [] }, range: { value: 'varies' }, target: { value: '1 willing creature' },
+        duration: { value: '1 minute', sustained: true }, area: { type: 'burst', value: 30 },
+    } }, fr);
+    expect([s.range, s.targets, s.duration, s.area]).toEqual(['variable', '1 créature consentante', 'maintenu 1 minute', 'explosion 9 m']);
+});
+
+test('action glyphs become cost markers', () => {
+    expect(htmlToText('<p><span class="action-glyph">2</span> (concentrate) Range 30 feet.</p><p><span class="action-glyph">R</span> <span class="action-glyph">1 – 3</span><span class="action-glyph"> </span></p>'))
+        .toBe('⟨2⟩ (concentrate) Range 30 feet.\n⟨reaction⟩ ⟨1 to 3⟩');
+});
+
 test('spell heightening names damage parts by position, even when the data uses ids', () => {
     const s = toSpell({ _id: 'x', name: 'Disorienting Flash', system: {
         level: { value: 1 }, traits: { value: [] }, damage: { SOCu7FSBr6u7ONAC: { formula: '1d10', type: 'sonic' } },
