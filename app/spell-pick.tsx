@@ -1,5 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, View } from 'react-native';
+import { ActionCost } from '../components/ActionCost';
+import { SpellIcon } from '../components/SpellIcon';
+import { Chip } from '../components/ui/chip';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ModalHeader } from '../components/ModalHeader';
@@ -12,11 +15,13 @@ import { Text } from '../components/ui/text';
 import { rarityLabel, Spell, traitLabel, useSpells } from '../data';
 import { useCharacters } from '../hooks/useCharacters';
 import { useSheet } from '../hooks/useSheet';
-import { actionText, defenseText, topRank } from '../utils/spells';
+import { defenseText, topRank } from '../utils/spells';
 import { cn, fold } from '../lib/utils';
 import { getLang, nameOf, useT } from '../lib/i18n';
 
 type Kind = 'spell' | 'cantrip' | 'focus';
+// Traits every spell has or that say how it is cast, not what it is: no use as a filter.
+const NOT_FAMILIES = new Set(['concentrate', 'manipulate', 'cantrip', 'focus', 'uncommon', 'rare', 'unique', 'arcane', 'divine', 'occult', 'primal']);
 
 // Add a spell to the repertoire or the prepared list. Spells of the character's tradition, up to the top rank.
 export default function SpellPickScreen() {
@@ -31,17 +36,26 @@ export default function SpellPickScreen() {
   const [kind, setKind] = useState<Kind>('spell');
   const [open, setOpen] = useState<string | null>(null);
   const [rank, setRank] = useState(1);
+  const [rare, setRare] = useState(false); // uncommon and rare spells need the GM's say-so: hidden unless asked for
+  const [trait, setTrait] = useState<string | null>(null);
   const tradition = char.spellcasting.tradition;
   const top = topRank(char.niveau);
 
+  // Spells the character can take, before the trait filter; the traits to filter by come from them.
+  const allowed = useMemo(() => (all ?? []).filter(s =>
+    (kind === 'focus' ? s.focus : kind === 'cantrip' ? s.cantrip && !s.focus : !s.cantrip && !s.focus && s.rank <= top)
+    && (kind === 'focus' || !tradition || s.traditions.includes(tradition))
+    && (rare || s.rarity === 'common')), [all, kind, tradition, top, rare]);
+  const traits = useMemo(() => {
+    const count = new Map<string, number>();
+    for (const s of allowed) for (const x of s.traits) if (!NOT_FAMILIES.has(x)) count.set(x, (count.get(x) ?? 0) + 1);
+    return [...count].sort((a, b) => b[1] - a[1]).slice(0, 16).map(([x]) => x);
+  }, [allowed]);
   const list = useMemo(() => {
     const q = fold(query.trim());
-    return (all ?? []).filter(s =>
-      (kind === 'focus' ? s.focus : kind === 'cantrip' ? s.cantrip && !s.focus : !s.cantrip && !s.focus && s.rank <= top)
-      && (kind === 'focus' || !tradition || s.traditions.includes(tradition))
-      && (!q || fold(s.name).includes(q) || fold(s.nameEn).includes(q)))
+    return allowed.filter(s => (!trait || s.traits.includes(trait)) && (!q || fold(s.name).includes(q) || fold(s.nameEn).includes(q)))
       .sort((a, b) => a.rank - b.rank || nameOf(a).localeCompare(nameOf(b), lang));
-  }, [all, query, kind, tradition, top, lang]);
+  }, [allowed, query, trait, lang]);
 
   const add = (s: Spell) => {
     const r = s.cantrip || s.focus ? s.rank : rank;
@@ -54,8 +68,13 @@ export default function SpellPickScreen() {
       <View className="w-full max-w-[520px] self-center px-3 pt-3">
         <ModalHeader kicker={tradition ? traitLabel(tradition) : t('Toutes traditions')} title={t('Ajouter un sort')} />
         <Segmented className="mb-2" options={[...kinds]} value={kind} onChange={setKind} label={t('Type de sort')} />
-        <Input value={query} onChangeText={setQuery} placeholder={t('Rechercher parmi {n} sorts', { n: list.length })} className="mb-3"
+        <Input value={query} onChangeText={setQuery} placeholder={t('Rechercher parmi {n} sorts', { n: list.length })} className="mb-2"
           autoCorrect={false} accessibilityLabel={t('Rechercher un sort')} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" className="mb-3 flex-grow-0"
+          contentContainerClassName="gap-2">
+          <Chip label={t('Peu courants et rares')} selected={rare} onPress={() => setRare(!rare)} />
+          {traits.map(x => <Chip key={x} label={traitLabel(x)} selected={trait === x} onPress={() => setTrait(trait === x ? null : x)} />)}
+        </ScrollView>
       </View>
       <FlatList
         data={list}
@@ -69,13 +88,17 @@ export default function SpellPickScreen() {
           return (
             <View className={cn('mb-2 rounded-lg border bg-card', isOpen ? 'border-accent' : 'border-border')}>
               <Pressable onPress={() => { setOpen(isOpen ? null : s.id); setRank(s.rank); }} accessibilityRole="button"
-                accessibilityState={{ expanded: isOpen }} className="flex-row items-center px-4 py-3 active:bg-secondary">
+                accessibilityState={{ expanded: isOpen }} className="flex-row items-center gap-3 px-4 py-3 active:bg-secondary">
+                <SpellIcon traits={s.traits} />
                 <View className="flex-1">
                   <Text className="font-serif-bold text-lg">{nameOf(s)}</Text>
-                  <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-                    {s.cantrip ? t('Tour de magie') : t('Rang {n}', { n: s.rank })} · {actionText(s.actions)}{s.defense ? ` · ${defenseText(s.defense)}` : ''}
-                    {lang === 'fr' && s.nameEn !== s.name ? ` · ${s.nameEn}` : ''}
-                  </Text>
+                  <View className="flex-row items-center gap-1.5">
+                    <Text className="text-xs text-muted-foreground">{s.cantrip ? t('Tour de magie') : t('Rang {n}', { n: s.rank })}</Text>
+                    <ActionCost actions={s.actions} />
+                    <Text className="flex-1 text-xs text-muted-foreground" numberOfLines={1}>
+                      {[s.defense && defenseText(s.defense), lang === 'fr' && s.nameEn !== s.name && s.nameEn].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
                 </View>
                 {rarityLabel[s.rarity] && <Trait label={t(rarityLabel[s.rarity])} />}
               </Pressable>

@@ -19,9 +19,16 @@ const SLOT_PATTERN: Record<string, [number, number]> = {
 
 const SAVE_FR: Record<string, string> = { fortitude: 'Vigueur', reflex: 'Réflexes', will: 'Volonté' };
 const ACTIONS_FR: Record<string, string> = {
-    '1': '1 action', '2': '2 actions', '3': '3 actions', reaction: 'réaction', free: 'action gratuite', '1 to 3': '1 à 3 actions', '1 or 2': '1 ou 2 actions',
+    '1': '1 action', '2': '2 actions', '3': '3 actions', reaction: 'réaction', free: 'action gratuite', '1 to 3': '1 à 3 actions', '1 or 2': '1 ou 2 actions', '2 or 3': '2 ou 3 actions',
 };
 export const actionText = (a: string) => t(ACTIONS_FR[a] ?? a);
+// The action counts a variable spell can be cast with ("1 to 3" → [1, 2, 3]); null for a fixed cost.
+export function actionRange(a: string): number[] | null {
+    const m = /^([123]) (?:to|or) ([123])$/.exec(a);
+    if (!m) return null;
+    const [lo, hi] = [Number(m[1]), Number(m[2])];
+    return a.includes(' or ') ? [lo, hi] : Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+}
 // 'attack', 'reflex' or 'basique reflex' (a basic save).
 export const defenseText = (d: string) => {
     if (d === 'attack') return t("jet d'attaque");
@@ -70,8 +77,24 @@ export function parseFormula(f: string): { dice: Dice; mod: number } | null {
 export const formatDice = ({ dice, mod }: { dice: Dice; mod: number }) =>
     [...dice.map(d => `${d.count}d${d.die}`), ...(mod ? [String(Math.abs(mod))] : [])].join(mod < 0 ? ' − ' : ' + ') || '0';
 
-// Damage of a spell cast at `rank`, heightening applied; parts that are not plain dice are dropped.
-export function spellDamage(spell: Spell, rank: number): { dice: Dice; mod: number; type: string; applyMod: boolean }[] {
+type Part = { dice: Dice; mod: number; type: string; applyMod: boolean };
+const times = (p: Part, n: number): Part => ({ ...p, dice: p.dice.map(d => ({ ...d, count: d.count * n })), mod: p.mod * n });
+// Variable-action spells whose roll depends on the actions spent; the data does not encode it.
+// shortcut: only the common ones; others roll their base damage, the description says the rest.
+const BY_ACTIONS: Record<string, (p: Part, actions: number, rank: number) => Part> = {
+    Heal: (p, a, r) => (a === 2 ? { ...p, mod: p.mod + 8 * r } : p),
+    Harm: (p, a, r) => (a === 2 ? { ...p, mod: p.mod + 8 * r } : p),
+    'Force Barrage': (p, a, r) => times(p, a * (1 + Math.floor((r - 1) / 2))), // a shard per action, +1 per 2 ranks
+};
+
+// Damage (or healing) of a spell cast at `rank` with `actions`, heightening applied; parts that are not plain dice are dropped.
+export function spellDamage(spell: Spell, rank: number, actions?: number): Part[] {
+    const byActions = actions ? BY_ACTIONS[spell.nameEn] : undefined;
+    const parts = baseDamage(spell, rank);
+    return byActions ? parts.map(p => byActions(p, actions!, rank)) : parts;
+}
+
+function baseDamage(spell: Spell, rank: number): Part[] {
     const base = spell.cantrip ? 1 : spell.rank;
     const h = spell.heighten;
     let fixed: Record<string, string> | undefined;

@@ -22,7 +22,7 @@ export const en: Record<string, string> = {
     // spells
     Arcanique: 'Arcane', Divine: 'Divine', Occulte: 'Occult', Primordiale: 'Primal',
     '1 action': '1 action', '2 actions': '2 actions', '3 actions': '3 actions', 'réaction': 'reaction', 'action gratuite': 'free action',
-    '1 à 3 actions': '1 to 3 actions', '1 ou 2 actions': '1 or 2 actions',
+    '1 à 3 actions': '1 to 3 actions', '1 ou 2 actions': '1 or 2 actions', '2 ou 3 actions': '2 or 3 actions',
     "jet d'attaque": 'attack roll', 'basique de {save}': 'basic {save}',
     // origins, rarity, sizes, senses, armor
     Ascendance: 'Ancestry', 'Héritage': 'Heritage', Historique: 'Background', Classe: 'Class',
@@ -347,4 +347,19 @@ export const en: Record<string, string> = {
     'États': 'Conditions',
     'Évoluée': 'Advanced',
     'à choisir': 'to choose',
+
+    // ---- Spell casting ----
+    soins: 'healing',
+    'Soins {f}': 'Healing {f}',
+    'focalisation −1 ({n} restant)': 'focus −1 ({n} left)',
+    'focalisation −1 ({n} restants)': 'focus −1 ({n} left)',
+    'emplacement de rang {r} −1 ({n} restant)': 'rank {r} slot −1 ({n} left)',
+    'emplacement de rang {r} −1 ({n} restants)': 'rank {r} slot −1 ({n} left)',
+    '{n} action': '{n} action',
+    '{n} actions': '{n} actions',
+    'Lancé : {spent}': 'Cast: {spent}',
+    'Lancé': 'Cast',
+    'rang {n}': 'rank {n}',
+    "Nombre d'actions": 'Number of actions',
+    'Peu courants et rares': 'Uncommon and rare',
 };

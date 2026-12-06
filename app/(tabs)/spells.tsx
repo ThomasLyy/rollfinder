@@ -15,7 +15,9 @@ import { useCharacters } from '../../hooks/useCharacters';
 import { useOrigins, useSheet } from '../../hooks/useSheet';
 import { masteryRanks, Spellcasting, statList } from '../../types/character';
 import { checkModifier, conditionPenalty, formatMod, rollDice, rollDie } from '../../utils/rules';
-import { actionText, castRank, CLASS_TRADITION, defenseText, formatDice, spellDamage, topRank, TRADITIONS } from '../../utils/spells';
+import { actionRange, castRank, CLASS_TRADITION, defenseText, formatDice, spellDamage, topRank, TRADITIONS } from '../../utils/spells';
+import { ActionCost } from '../../components/ActionCost';
+import { SpellIcon } from '../../components/SpellIcon';
 import { cn } from '../../lib/utils';
 import { useColors } from '../../constants/theme';
 import { nameOf, useT } from '../../lib/i18n';
@@ -107,7 +109,7 @@ export default function SpellsScreen() {
           {known.filter(k => group(k.spell, k.entry.rank) === g).map(({ entry, spell }, i) => (
             <SpellRow key={`${entry.id}-${entry.rank}`} first={i === 0} spell={spell} entryRank={entry.rank} level={level}
               statMod={char.stats[sc.stat]} attack={attack} roll={roll}
-              noSlot={!spell.cantrip && (spell.focus ? sc.focus.used >= sc.focus.max : (sc.used[entry.rank] ?? 0) >= (sc.slots[entry.rank] ?? 0))}
+              left={spell.cantrip ? null : spell.focus ? sc.focus.max - sc.focus.used : (sc.slots[entry.rank] ?? 0) - (sc.used[entry.rank] ?? 0)}
               onCast={() => cast(spell, entry.rank)}
               onRemove={() => set(s => ({ ...s, spells: s.spells.filter(x => !(x.id === entry.id && x.rank === entry.rank)) }))} />
           ))}
@@ -124,30 +126,53 @@ export default function SpellsScreen() {
 
 type RollFn = ReturnType<typeof useCharacters>['roll'];
 
-function SpellRow({ spell: s, entryRank, level, statMod, attack, roll, noSlot, onCast, onRemove, first }: {
+// `left`: slots of the entry's rank (or focus points) still unspent; null for a cantrip, which costs nothing.
+function SpellRow({ spell: s, entryRank, level, statMod, attack, roll, left, onCast, onRemove, first }: {
   spell: Spell; entryRank: number; level: number; statMod: number; attack: number; roll: RollFn;
-  noSlot: boolean; onCast: () => void; onRemove: () => void; first: boolean;
+  left: number | null; onCast: () => void; onRemove: () => void; first: boolean;
 }) {
   const colors = useColors();
   const t = useT();
   const [open, setOpen] = useState(false);
+  const range = actionRange(s.actions);
+  const [actions, setActions] = useState(range?.[0]);
+  const [notice, setNotice] = useState('');
   const rank = castRank(s, entryRank, level);
-  const damage = spellDamage(s, rank);
+  const damage = spellDamage(s, rank, actions);
+  const healing = s.traits.includes('healing');
+  const noSlot = left !== null && left <= 0;
   const dmgText = damage.map(d => `${formatDice({ dice: d.dice, mod: d.mod + (d.applyMod ? statMod : 0) })} ${traitLabel(d.type)}`).join(' + ');
-  const rollDamage = () => {
+  const rollDamage = (label = `${nameOf(s)} · ${t(healing ? 'soins' : 'dégâts')}`) => {
     const rolls = damage.flatMap(d => d.dice.flatMap(x => rollDice(x.count, x.die)));
     const mod = damage.reduce((sum, d) => sum + d.mod + (d.applyMod ? statMod : 0), 0);
-    roll(`${nameOf(s)} · ${t('dégâts')}`, rolls, mod, { kind: 'damage' });
+    roll(label, rolls, mod, { kind: 'damage' });
+  };
+  const rollAttack = (label = `${nameOf(s)} · ${t('attaque')}`) => roll(label, [{ sides: 20, value: rollDie(20) }], attack);
+  // Cast: spend the slot or focus point, roll what the spell rolls first (attack, else damage or healing), say what was spent.
+  const cast = () => {
+    const spent = left === null ? '' : s.focus
+      ? t(left - 1 === 1 ? 'focalisation −1 ({n} restant)' : 'focalisation −1 ({n} restants)', { n: left - 1 })
+      : t(left - 1 === 1 ? 'emplacement de rang {r} −1 ({n} restant)' : 'emplacement de rang {r} −1 ({n} restants)', { r: entryRank, n: left - 1 });
+    onCast();
+    const label = [nameOf(s), range && actions ? t(actions > 1 ? '{n} actions' : '{n} action', { n: actions }) : '', spent].filter(Boolean).join(' · ');
+    if (s.defense === 'attack') rollAttack(label);
+    else if (damage.length) rollDamage(label);
+    setNotice(spent ? t('Lancé : {spent}', { spent }) : t('Lancé'));
   };
   return (
     <View className={cn('py-2', !first && 'border-t border-border')}>
       <View className="flex-row items-center">
-        <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} className="flex-1">
-          <Text className="font-serif-bold text-lg">{nameOf(s)}</Text>
-          <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-            {actionText(s.actions)}{s.defense ? ` · ${defenseText(s.defense)}` : ''}{dmgText ? ` · ${dmgText}` : ''}
-            {(s.cantrip || s.focus) ? t(' · rang {n}', { n: rank }) : ''}
-          </Text>
+        <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} className="flex-1 flex-row items-center gap-3">
+          <SpellIcon traits={s.traits} />
+          <View className="flex-1">
+            <Text className="font-serif-bold text-lg">{nameOf(s)}</Text>
+            <View className="flex-row items-center gap-1.5">
+              <ActionCost actions={s.actions} />
+              <Text className="flex-1 text-xs text-muted-foreground" numberOfLines={1}>
+                {[s.defense && defenseText(s.defense), dmgText, (s.cantrip || s.focus) && t('rang {n}', { n: rank })].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
+          </View>
         </Pressable>
         <Pressable onPress={onRemove} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Retirer {name}', { name: nameOf(s) })}>
           <X size={16} color={colors.faint} />
@@ -160,21 +185,31 @@ function SpellRow({ spell: s, entryRank, level, statMod, attack, roll, noSlot, o
             <Text key={k} className="text-sm"><Text className="font-semibold">{k} : </Text>{v}</Text>
           ))}
           <Text className="my-2 text-sm leading-5">{s.description}</Text>
+          {range && (
+            <View className="mb-2 flex-row items-center gap-2" accessibilityRole="radiogroup" accessibilityLabel={t("Nombre d'actions")}>
+              {range.map(n => (
+                <Pressable key={n} onPress={() => setActions(n)} accessibilityRole="radio" accessibilityState={{ selected: actions === n }}
+                  accessibilityLabel={t(n > 1 ? '{n} actions' : '{n} action', { n })}
+                  className={cn('h-9 min-w-[52px] items-center justify-center rounded-md border px-3', actions === n ? 'border-accent bg-card' : 'border-border bg-secondary')}>
+                  <ActionCost actions={String(n)} size={14} color={actions === n ? colors.accent : colors.faint} />
+                </Pressable>
+              ))}
+            </View>
+          )}
           <View className="flex-row flex-wrap gap-2">
-            {!s.cantrip && (
-              <Button size="sm" variant={noSlot ? 'outline' : 'default'} disabled={noSlot} onPress={onCast}>
-                <Text>{t(noSlot ? (s.focus ? 'Plus de focalisation' : "Plus d'emplacement") : 'Lancer')}</Text>
-              </Button>
-            )}
+            <Button size="sm" variant={noSlot ? 'outline' : 'default'} disabled={noSlot} onPress={cast}>
+              <Text>{t(noSlot ? (s.focus ? 'Plus de focalisation' : "Plus d'emplacement") : 'Lancer')}</Text>
+            </Button>
             {s.defense === 'attack' && (
-              <Button size="sm" variant="outline" onPress={() => roll(`${nameOf(s)} · ${t('attaque')}`, [{ sides: 20, value: rollDie(20) }], attack)}>
+              <Button size="sm" variant="outline" onPress={() => rollAttack()}>
                 <Text>{t('Attaque {mod}', { mod: formatMod(attack) })}</Text>
               </Button>
             )}
             {damage.length > 0 && (
-              <Button size="sm" variant="outline" onPress={rollDamage}><Text>{t('Dégâts {f}', { f: dmgText })}</Text></Button>
+              <Button size="sm" variant="outline" onPress={() => rollDamage()}><Text>{t(healing ? 'Soins {f}' : 'Dégâts {f}', { f: dmgText })}</Text></Button>
             )}
           </View>
+          {!!notice && <Text className="mt-2 text-xs text-muted-foreground">{notice}</Text>}
         </View>
       )}
     </View>
