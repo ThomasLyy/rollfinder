@@ -7,6 +7,7 @@ import { Screen } from '../../components/Screen';
 import { Card, CardHeader } from '../../components/ui/card';
 import { Stepper } from '../../components/ui/stepper';
 import { Chip } from '../../components/ui/chip';
+import { Input } from '../../components/ui/input';
 import { Text } from '../../components/ui/text';
 import { gameData, useFeats } from '../../data';
 import { useCharacters } from '../../hooks/useCharacters';
@@ -111,11 +112,38 @@ export default function BuildScreen() {
   };
 
   return (
-    <Screen
-      kicker={char.name.trim() || t('Sans nom')}
-      title={t('Construction')}
-      right={<Stepper value={niveau} min={1} max={20} label={t('Niveau')} onChange={n => update(c => ({ ...c, niveau: n }))} />}
-    >
+    <Screen kicker={char.name.trim() || t('Sans nom')} title={t('Construction')}>
+      {!o.cls && (
+        <Card>
+          <CardHeader title={t('Créer un personnage')} />
+          {[
+            t('Donne-lui un nom et un niveau, juste en dessous.'),
+            t("Choisis ascendance, héritage, historique et classe dans « Origines »."),
+            t('Fais les choix de chaque niveau (primes, compétences, dons) qui apparaissent ensuite.'),
+          ].map((s, i) => (
+            <View key={i} className="flex-row gap-2 py-1">
+              <Text className="w-5 font-serif-bold text-primary">{i + 1}.</Text>
+              <Text className="flex-1 text-sm">{s}</Text>
+            </View>
+          ))}
+          <Text className="mt-1 text-xs text-muted-foreground">
+            {t('La feuille (caractéristiques, PV, compétences, sorts) se remplit seule. Un autre personnage : bouton « Changer » de l\'onglet Personnage.')}
+          </Text>
+        </Card>
+      )}
+      <Card>
+        <CardHeader title={t('Personnage')} />
+        <Text className="mb-1.5 text-xs font-bold uppercase tracking-widest text-muted-foreground">{t('Nom')}</Text>
+        <Input value={char.name} onChangeText={s => update(c => ({ ...c, name: s }))} maxLength={40} placeholder={t('Nom du personnage')}
+          accessibilityLabel={t('Nom du personnage')} />
+        <View className="mt-3 flex-row items-center justify-between">
+          <View className="flex-1 pr-3">
+            <Text className="font-semibold">{t('Niveau')}</Text>
+            <Text className="text-xs text-muted-foreground">{t('Monter de niveau ajoute les choix du nouveau niveau en bas.')}</Text>
+          </View>
+          <Stepper value={niveau} min={1} max={20} label={t('Niveau')} onChange={n => update(c => ({ ...c, niveau: n }))} />
+        </View>
+      </Card>
       <OriginsCard />
       <Card>
         <CardHeader title={t('Règles optionnelles')} />
