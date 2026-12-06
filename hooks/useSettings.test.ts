@@ -3,9 +3,11 @@ import { normalizeSettings } from './useSettings';
 import { setLang, t } from '../lib/i18n';
 
 test('settings: defaults, saved values kept, junk replaced', () => {
-    expect(normalizeSettings(null)).toEqual({ theme: 'system', diceAnimation: true, language: 'fr' });
-    expect(normalizeSettings({ theme: 'dark', diceAnimation: false, language: 'en' })).toEqual({ theme: 'dark', diceAnimation: false, language: 'en' });
-    expect(normalizeSettings({ theme: 'neon', diceAnimation: 'x', language: 'de' })).toEqual({ theme: 'system', diceAnimation: true, language: 'fr' });
+    const defaults = { theme: 'system', palette: 'parchment', diceColor: 'crimson', diceAnimation: true, language: 'fr' };
+    expect(normalizeSettings(null)).toEqual(defaults);
+    const saved = { theme: 'dark', palette: 'neutral', diceColor: 'onyx', diceAnimation: false, language: 'en' };
+    expect(normalizeSettings(saved)).toEqual(saved);
+    expect(normalizeSettings({ theme: 'neon', palette: 'pink', diceColor: 'toString', diceAnimation: 'x', language: 'de' })).toEqual(defaults);
 });
 
 test('t: English when set, French when missing, placeholders filled', () => {

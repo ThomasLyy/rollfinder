@@ -372,4 +372,9 @@ export const en: Record<string, string> = {
         'The sheet (abilities, HP, skills, spells) fills itself in. Another character: the "Switch" button on the Character tab.',
     'Nom du personnage': 'Character name',
     'Monter de niveau ajoute les choix du nouveau niveau en bas.': 'Levelling up adds the new level\'s choices at the bottom.',
+
+    // ---- Settings: colours ----
+    Couleurs: 'Colours', Parchemin: 'Parchment', Neutre: 'Neutral',
+    'Couleur des dés': 'Dice colour',
+    Cramoisi: 'Crimson', Saphir: 'Sapphire', 'Émeraude': 'Emerald', 'Améthyste': 'Amethyst', Onyx: 'Onyx', Ivoire: 'Ivory',
 };

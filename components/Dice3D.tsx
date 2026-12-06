@@ -9,9 +9,11 @@ import { Font } from 'three/examples/jsm/loaders/FontLoader.js';
 import { DetailedRoll } from '../types/dice';
 import { DieKind, Face, diceOf, dieFaces, dieGeometry, restingRotation } from '../utils/diceGeometry';
 import { ROLL_DURATION } from '../hooks/useRollAnimation';
+import { useSettings } from '../hooks/useSettings';
+import { DICE_COLORS } from '../constants/diceColors';
 
-// Same crimson and gold as the app icon, in both themes.
-const body = new MeshStandardMaterial({ color: '#8B1E13', roughness: 0.42, metalness: 0.08, flatShading: true });
+// Shared by every die; recoloured from Paramètres before each render (crimson and gold by default, as the icon).
+const body =new MeshStandardMaterial({ color: '#8B1E13', roughness: 0.42, metalness: 0.08, flatShading: true });
 const gold = new MeshStandardMaterial({
     color: '#E3BF6A', roughness: 0.3, metalness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
 });
@@ -63,6 +65,7 @@ export function Dice3D({ dice, throwId, animate, size }: {
     const [width, setWidth] = useState(0);
     const [gl, setGl] = useState<ExpoWebGLRenderingContext>();
     const renderer = useRef<{ gl: ExpoWebGLRenderingContext; r: WebGLRenderer }>(undefined);
+    const diceColor = useSettings()[0].diceColor;
 
     const thrown = diceOf(dice);
     const perRow = Math.max(1, Math.floor(width / (size * GAP)));
@@ -85,6 +88,10 @@ export function Dice3D({ dice, throwId, animate, size }: {
             renderer.current = { gl, r };
         }
         const r = renderer.current.r;
+        const look = DICE_COLORS[diceColor];
+        body.color.set(look.body);
+        gold.color.set(look.ink);
+        edge.color.set(look.edge);
         r.setPixelRatio(1);
         r.setSize(w, h, false);
 
@@ -145,7 +152,7 @@ export function Dice3D({ dice, throwId, animate, size }: {
         tick();
         return () => { cancelAnimationFrame(frame); dice3d.forEach(d => scene.remove(d.die)); };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [gl, width, height, throwId, size, animate]);
+    }, [gl, width, height, throwId, size, animate, diceColor]);
 
     return (
         <View style={{ alignSelf: 'stretch', height }} onLayout={e => setWidth(Math.round(e.nativeEvent.layout.width))}>

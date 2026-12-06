@@ -6,7 +6,8 @@ import * as SystemUI from 'expo-system-ui';
 import { useColorScheme } from 'nativewind';
 import { useEffect } from 'react';
 import { useFonts, Spectral_600SemiBold, Spectral_700Bold, Spectral_800ExtraBold } from '@expo-google-fonts/spectral';
-import { useColors } from '../constants/theme';
+import { View } from 'react-native';
+import { useColors, usePaletteStyle } from '../constants/theme';
 import { CharactersProvider } from '../hooks/useCharacters';
 import { SettingsProvider } from '../hooks/useSettings';
 import { ScreenEffect } from '../components/ScreenEffect';
@@ -34,12 +35,13 @@ export default function RootLayout() {
 
 function AppStack() {
   const colors = useColors();
+  const palette = usePaletteStyle();
   const dark = useColorScheme().colorScheme === 'dark';
   // Root view behind the screens (seen during transitions and keyboard moves).
   useEffect(() => { SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {}); }, [colors.bg]);
 
   return (
-    <>
+    <View style={[{ flex: 1 }, palette]}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <ScreenEffect>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
@@ -58,6 +60,6 @@ function AppStack() {
         <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
       </Stack>
       </ScreenEffect>
-    </>
+    </View>
   );
 }
