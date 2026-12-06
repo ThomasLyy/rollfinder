@@ -3,13 +3,17 @@ import { Platform, useColorScheme as useSystemScheme } from 'react-native';
 import { colorScheme } from 'nativewind';
 import { usePersistentState } from './usePersistentState';
 import { Lang, setLang } from '../lib/i18n';
+import { DICE_COLORS, DiceColor } from '../constants/diceColors';
 
 export type Theme = 'system' | 'light' | 'dark';
-export type Settings = { theme: Theme; diceAnimation: boolean; language: Lang };
+export type Palette = 'parchment' | 'neutral';
+export type Settings = { theme: Theme; palette: Palette; diceColor: DiceColor; diceAnimation: boolean; language: Lang };
 
 const THEMES: Theme[] = ['system', 'light', 'dark'];
 export const normalizeSettings = (s: any): Settings => ({
     theme: THEMES.includes(s?.theme) ? s.theme : 'system',
+    palette: s?.palette === 'neutral' ? 'neutral' : 'parchment',
+    diceColor: typeof s?.diceColor === 'string' && Object.hasOwn(DICE_COLORS, s.diceColor) ? s.diceColor : 'crimson',
     diceAnimation: s?.diceAnimation !== false,
     language: s?.language === 'en' ? 'en' : 'fr',
 });

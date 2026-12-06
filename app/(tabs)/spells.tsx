@@ -151,8 +151,8 @@ function SpellRow({ spell: s, entryRank, level, statMod, attack, roll, left, onC
   // Cast: spend the slot or focus point, roll what the spell rolls first (attack, else damage or healing), say what was spent.
   const cast = () => {
     const spent = left === null ? '' : s.focus
-      ? t(left - 1 === 1 ? 'focalisation −1 ({n} restant)' : 'focalisation −1 ({n} restants)', { n: left - 1 })
-      : t(left - 1 === 1 ? 'emplacement de rang {r} −1 ({n} restant)' : 'emplacement de rang {r} −1 ({n} restants)', { r: entryRank, n: left - 1 });
+      ? t(left - 1 <= 1 ? 'focalisation −1 ({n} restant)' : 'focalisation −1 ({n} restants)', { n: left - 1 })
+      : t(left - 1 <= 1 ? 'emplacement de rang {r} −1 ({n} restant)' : 'emplacement de rang {r} −1 ({n} restants)', { r: entryRank, n: left - 1 });
     onCast();
     const label = [nameOf(s), range && actions ? t(actions > 1 ? '{n} actions' : '{n} action', { n: actions }) : '', spent].filter(Boolean).join(' · ');
     if (s.defense === 'attack') rollAttack(label);
